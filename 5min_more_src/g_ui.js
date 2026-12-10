@@ -92,7 +92,7 @@ function tick(dt,t){
 function hud(){
   if(!S) return;
   const se=season();
-  $("#hAge").textContent=`${S.age}살`; $("#hDay").textContent=`${S.day}일차 / ${M().DAYS}일`;
+  $("#hAge").textContent=`${S.age}살`; $("#hDay").textContent=M().DAYS?`${S.day}일차 / ${M().DAYS}일`:`${S.day}일차`;
   $("#hClock").textContent=`${se[1]} ${fmtClock(S.clock)}`;
   $("#hMoney").textContent=won(S.money); $("#hMoney").classList.toggle("neg",S.money<0);
   const lvNeed=CFG.XP_LV[S.level]??null, lvBase=CFG.XP_LV[S.level-1];
@@ -424,7 +424,8 @@ function openPhone(on){
 }
 function panel(html){ const p=$("#panel"); p.innerHTML=html+`<button class="mx" data-pclose>✕</button>`; p.classList.add("on"); p.onclick=e=>{ if(e.target.closest("[data-pclose]")) p.classList.remove("on"); }; }
 function openCalendar(){
-  const cells=[]; for(let d=1;d<=M().DAYS;d++){ const h=S.history.find(x=>x.day===d), age=20+(d-1)*M().AGE_STEP;
+  const d0=M().DAYS?1:Math.max(1,S.day-19), d1=M().DAYS||d0+19;
+  const cells=[]; for(let d=d0;d<=d1;d++){ const h=S.history.find(x=>x.day===d), age=20+(d-1)*M().AGE_STEP;
     const r=h?h.outside/(dayTotal(h)||1):null;
     cells.push(`<div class="cd ${h?(r>=0.5?"o":"x"):d===S.day?"now":""}"><small>${age}살</small><b>${h?(r>=0.5?"O":"X"):d===S.day?"오늘":""}</b>${h?`<span>밖 ${Math.round(r*100)}%</span>`:""}</div>`); }
   panel(`<h4>📅 달력</h4><p class="sub">그날 밖에 있던 시간이 절반 이상이면 O</p><div class="cal">${cells.join("")}</div>`);
@@ -593,7 +594,7 @@ function endDay(){
 }
 function nextDay(){
   if(S.gameOver) return gameOver();
-  if(S.day>=M().DAYS) return ending();
+  if(M().DAYS&&S.day>=M().DAYS) return ending();
   const prevCost=livingCost(); S.day++; S.age+=M().AGE_STEP; S.clock=CFG.DAY_START;
   S.today={outside:0,rest:0,idle:0,decorate:0,earned:0,spent:0}; S.materials=CFG.DOLL.sets; S.choresDone={};
   if(livingCost()>prevCost) S.mail.push({title:"📄 관리비 인상 안내",text:`${S.age}살부터 하루 생활비가 ${won(livingCost())}(으)로 오릅니다.`});
@@ -673,6 +674,8 @@ function pauseClick(e){
   if(k==="title"){ save(); setPause(false); S=null; renderTitle(); show("title"); }
   if(k==="sound"){ APP.sound=!APP.sound; b.textContent=APP.sound?"🔊 소리 켜짐":"🔇 소리 꺼짐"; }
   if(k==="fs") goFullscreen();
+  if(k==="end"){ setPause(false); if(!S.history.length) return toast("하루는 살아 봐야 결산할 수 있어요");
+    modal(`<h3>여기서 인생을 마무리할까요?</h3><p class="sub">${S.age}살 · ${S.day}일차까지의 기록으로 인생 결산을 봐요. 오늘 하루는 기록에 들어가지 않고, 저장도 지워져요.</p>`,[["계속 살기",null],["인생 결산 보기",()=>ending()]]); }
   if(k.startsWith("F")) debugKey(k);
 }
 function debugKey(k){

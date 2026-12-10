@@ -4,9 +4,10 @@
    ========================================================= */
 const CFG = {
   DEBUG: true,
+  // DAYS: 0 = 일수 제한 없음 (원할 때 일시정지 → "인생 결산 보기"로 끝낸다)
   MODES: {
-    full: {name:"정식 모드", DAY_SEC:300, DAYS:20, AGE_STEP:2, MG_MUL:1,    REST_WIN:30, DOLL_SEC:30},
-    demo: {name:"시연 모드", DAY_SEC:60,  DAYS:10, AGE_STEP:4, MG_MUL:0.55, REST_WIN:15, DOLL_SEC:15},
+    full: {name:"정식 모드", DAY_SEC:300, DAYS:0, AGE_STEP:2, MG_MUL:1,    REST_WIN:30, DOLL_SEC:30},
+    demo: {name:"시연 모드", DAY_SEC:60,  DAYS:0, AGE_STEP:4, MG_MUL:0.55, REST_WIN:15, DOLL_SEC:15},
   },
   DAY_START: 7*60, DAY_END: 25*60, CLOSE: 22*60, COMMUTE: 30, MOM_AFTERNOON: 13*60,
   START_MONEY: 30000,
