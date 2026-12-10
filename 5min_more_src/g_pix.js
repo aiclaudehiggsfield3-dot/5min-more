@@ -530,17 +530,19 @@ function pxSVGImg(svgStr, cssW, cssH, B, cls){
   const hit=PXR.cache.get(key);
   if(!hit && !PXR.pending.has(key)){
     PXR.pending.set(key,[]);
-    let s=svgStr.replace(/<svg\b([^>]*)>/,(m,attrs)=>`<svg${attrs.replace(/\s(width|height|class|style)="[^"]*"/g,"")} xmlns="http://www.w3.org/2000/svg" width="${W-2}" height="${H-2}" x="1" y="1" shape-rendering="crispEdges">`);
+    let s=svgStr.replace(/<svg\b([^>]*)>/,(m,attrs)=>`<svg${attrs.replace(/\s(xmlns|width|height|class|style|x|y|shape-rendering)="[^"]*"/g,"")} xmlns="http://www.w3.org/2000/svg" width="${W-2}" height="${H-2}" x="1" y="1" shape-rendering="crispEdges">`);
     if(!/xmlns=/.test(s.split(">")[0])) s=s.replace("<svg","<svg xmlns=\"http://www.w3.org/2000/svg\"");
     const wrap=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><style>*{shape-rendering:crispEdges}text{font-family:sans-serif;font-weight:700}</style>${pxFat(s,vw/W*0.9)}</svg>`;
     const img=new Image();
     const raw="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(wrap);
+    // 원본 그림 그대로(예비용) — 감싸지 않아 어떤 브라우저든 그대로 읽힌다
+    const plain="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(/xmlns=/.test(svgStr.split(">")[0])?svgStr:svgStr.replace("<svg","<svg xmlns=\"http://www.w3.org/2000/svg\""));
     // 픽셀화가 실패하거나(일부 휴대폰 브라우저) 늦으면 원본 그림이라도 보여준다
     const done=url=>{ if(PXR.cache.has(key)) return; PXR.cache.set(key,{url}); PXR.pending.delete(key);
       document.querySelectorAll(`img[data-pxk="${key}"]`).forEach(e=>{ e.src=url; e.classList.add("rdy"); }); };
-    const fb=setTimeout(()=>done(raw),2500);
+    const fb=setTimeout(()=>done(plain),2500);
     img.onload=()=>{ clearTimeout(fb); let url=raw; try{ const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d",{willReadFrequently:true}); g.drawImage(img,0,0); pxPost(g,W,H,{}); url=cv.toDataURL(); }catch(e){ url=raw; } done(url); };
-    img.onerror=()=>{ clearTimeout(fb); done(raw); };
+    img.onerror=()=>{ clearTimeout(fb); done(plain); };
     img.src=raw;
   }
   return `<img class="pxs ${cls||""} ${hit?"rdy":""}" data-pxk="${key}" width="${Math.round(cssW)}" height="${Math.round(cssH)}" src="${hit?hit.url:"data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="}" alt="" draggable="false">`;

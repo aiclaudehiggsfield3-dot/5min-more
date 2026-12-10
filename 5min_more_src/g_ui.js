@@ -529,8 +529,8 @@ function finishMinigame(def,res,quit){
     else after=()=>{ show("town"); renderTown(); if(APP.dayEndPending) endDay(); };
   } else {
     if(def.id==="doll"){
-      const pay=Math.round((res.eyes||0)*CFG.DOLL.eye*dollMul()/10)*10; S.money+=pay; S.today.earned+=pay; S.totalEarned+=pay;
-      rows.push(["부업 수입",`+${won(pay)}`],["남은 재료",`${S.materials} / ${CFG.DOLL.sets}`]); head="부업 끝";
+      const base=Math.min(CFG.DOLL.max,(res.eyes||0)*CFG.DOLL.eye*30/M().DOLL_SEC), pay=Math.round(base*dollMul()/10)*10; S.money+=pay; S.today.earned+=pay; S.totalEarned+=pay;
+      rows.push(["부업 수입",`+${won(pay)}`+(base>=CFG.DOLL.max?" (한 판 최대)":"")],["남은 재료",`${S.materials} / ${CFG.DOLL.sets}`]); head="부업 끝";
     } else {
       S.choresDone[def.id]=true;
       const save=Math.min(CFG.CHORE.max,Math.round((res.coins||0)*CFG.CHORE.wonPerCoin/10)*10); S.money+=save; S.today.earned+=save; S.totalEarned+=save;

@@ -17,8 +17,9 @@ const CFG = {
   REST: {nap:30, sit:8, tv:15, game:10},       // REST_WIN 실제 초당 피로 회복량
   JOB_TIME_SCALE: 0.6,
   COMFORT: {restDiv:200, restMax:1.5, dollDiv:300, dollMax:1.3, willDiv:40, willMax:6, autoLie:60, autoLieSec:10},
-  DOLL: {sets:6, eye:50, hours:1},
-  CHORE: {wonPerCoin:25, max:500, fatigue:-10, hours:1.5},
+  // 집안일 4개(각 최대 1,500) + 부업 6판(각 최대 1,000) = 12,000원 = 20대 하루 생활비
+  DOLL: {sets:6, eye:100, max:1000, hours:1},   // eye는 정식 모드(30초) 기준. 시연 모드는 시간에 맞춰 올림
+  CHORE: {wonPerCoin:75, max:1500, fatigue:-10, hours:1.5},
   XP_LV: [0,8,30,65,115,180,260,360,480],
   RUST: {idle:0.5, xp:15},
   TIER_AT: [0,1,3], STAT_MAX: 6,
