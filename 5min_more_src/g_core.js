@@ -130,6 +130,12 @@ function topPercent(r=outRatio()){
   const raw=100/(1+Math.exp((r-0.5)*10)), noise=(Math.random()-0.5)*6;
   return Math.round(Math.min(99,Math.max(1,raw+noise)));
 }
+// 인생 결산 순위: 밖 비율만이 아니라 번 돈·최고 레벨·완성한 탬플릿·쓰러진 횟수까지 함께 본다
+function finalPercent(r){
+  const z=(r-0.5)*6 + (S.maxLevel-5)*0.25 + S.templatesDone.length*0.4 + Math.min(2,S.totalEarned/1e7)*0.5 - S.collapseCount*0.3;
+  const raw=100/(1+Math.exp(z)), noise=(Math.random()-0.5)*3;
+  return Math.round(Math.min(99,Math.max(1,raw+noise)));
+}
 const rivalPercent = () => 1+Math.floor(Math.random()*12);
 function recentIdle(n=5){
   const h=S.history.slice(-n); if(!h.length) return 0;

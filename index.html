@@ -2096,6 +2096,12 @@ function topPercent(r=outRatio()){
   const raw=100/(1+Math.exp((r-0.5)*10)), noise=(Math.random()-0.5)*6;
   return Math.round(Math.min(99,Math.max(1,raw+noise)));
 }
+// 인생 결산 순위: 밖 비율만이 아니라 번 돈·최고 레벨·완성한 탬플릿·쓰러진 횟수까지 함께 본다
+function finalPercent(r){
+  const z=(r-0.5)*6 + (S.maxLevel-5)*0.25 + S.templatesDone.length*0.4 + Math.min(2,S.totalEarned/1e7)*0.5 - S.collapseCount*0.3;
+  const raw=100/(1+Math.exp(z)), noise=(Math.random()-0.5)*3;
+  return Math.round(Math.min(99,Math.max(1,raw+noise)));
+}
 const rivalPercent = () => 1+Math.floor(Math.random()*12);
 function recentIdle(n=5){
   const h=S.history.slice(-n); if(!h.length) return 0;
@@ -3216,20 +3222,20 @@ function gameOver(){
 function yearsStr(min){ const y=min/(CFG.DAY_END-CFG.DAY_START)*M().AGE_STEP, Y=Math.floor(y), Mo=Math.round((y-Y)*12); return `${Y?Y+"년 ":""}${Mo}개월`; }
 function titleOf(t){
   const a=dayTotal(t)||1, idle=t.idle/a;
-  if(S.collapseCount>=5) return ["과로","집은 넓었지만, 거의 와보지 못했습니다."];
+  if(S.collapseCount>=5) return ["과로", S.house==="two" ? "집은 넓었지만, 거의 와보지 못했습니다." : "방은 처음 그대로였습니다. 거의 와보지 못했으니까요."];
   if(idle>=0.6) return ["방구석 터줏대감","당신의 집은 정말 아늑했습니다."];
   if(idle>=0.4) return ["5분만 더","언젠가는 나가려고 했습니다."];
   if(idle>=0.15) return ["평범한 어른","일하고, 쉬고, 가끔은 머물렀습니다."];
-  return ["갓생러","집은 넓어졌습니다. 그리고…"];
+  return ["갓생러", S.house==="two"||S.templatesDone.length>=2 ? "일도, 집도. 둘 다 해냈습니다." : "부지런히 살았습니다. 이제 집도 좀 챙겨 볼까요?"];
 }
 function ending(over){
   const t=lifeTotals(false), a=dayTotal(t)||1, pc=n=>Math.round(n/a*100);
-  const [title,line]=titleOf(t), top=topPercent(t.outside/a);
+  const [title,line]=titleOf(t), top=finalPercent(t.outside/a);
   closeMenu(); $("#modal").className="overlay"; APP.blocking=0; APP.paused=false; APP.dayEndPending=false; $("#phone").classList.remove("on"); $("#panel").classList.remove("on");
   show("end"); clearSave();
   const snap=$("#room").innerHTML.replace(/ id="[^"]*"/g,"");
   $("#scrEnd").innerHTML=`<div class="endL"><div class="snap">${snap}</div><p class="cap">${over?"텅 빈 방":"최종 집"} · ${S.age}세</p></div>
-    <div class="endR">${over?`<h2 class="over">더 이상 남은 것이 없습니다.</h2>`:`<p class="sub">${S.age+M().AGE_STEP}세 · 인생 결산</p><h2>${title}</h2><p class="line">"${line}"</p>`}
+    <div class="endR">${over?`<h2 class="over">더 이상 남은 것이 없습니다.</h2>`:`<p class="sub">${S.age}세 · 인생 결산</p><h2>${title}</h2><p class="line">"${line}"</p>`}
     <div class="bar3"><i class="o" style="width:${pc(t.outside)}%"></i><i class="r" style="width:${pc(t.rest)}%"></i><i class="i" style="width:${pc(t.idle)}%"></i></div>
     <div class="leg"><span class="o">밖 ${pc(t.outside)}%</span><span class="r">휴식 ${pc(t.rest)}%</span><span class="i">안주 ${pc(t.idle)}%</span></div>
     <div class="rows"><div><span>집을 꾸미는 데 쓴 시간</span><b>${yearsStr(t.decorate)}</b></div>
