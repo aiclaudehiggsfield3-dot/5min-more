@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>5min QA</title>
+<style>html,body{margin:0;height:100%;background:#222;color:#eee;font:12px monospace}#f{border:0;display:block;background:#fff}#log{position:fixed;left:0;bottom:0;right:0;max-height:30%;overflow:auto;background:rgba(0,0,0,.75);padding:4px;white-space:pre-wrap;z-index:9;pointer-events:none}</style>
+</head><body>
+<iframe id="f"></iframe><div id="log"></div>
+<script>
+const Q=new URLSearchParams(location.search), LABEL=Q.get('label')||navigator.userAgent.slice(0,60);
+const fr=document.getElementById('f'), logEl=document.getElementById('log');
+const out={label:LABEL,ua:navigator.userAgent,size:[0,0],dpr:devicePixelRatio,steps:[],fail:[]};
+let w=+Q.get('w')||innerWidth, h=+Q.get('h')||innerHeight; const fit=()=>{ fr.style.width=(+Q.get('w')||innerWidth)+'px'; fr.style.height=(+Q.get('h')||innerHeight)+'px'; out.size=[fr.offsetWidth,fr.offsetHeight]; }; fit(); addEventListener('resize',fit);
+
+function log(s){ logEl.textContent+=s+'\n'; logEl.scrollTop=1e9; }
+function post(final){ out.final=!!final; try{ fetch('/log',{method:'POST',body:JSON.stringify(out)}); }catch(e){} }
+window.__rep=(name,ok,info)=>{ out.steps.push([name,ok,info]); if(!ok) out.fail.push(name+': '+JSON.stringify(info).slice(0,300)); log((ok?'✓ ':'✗ ')+name+' '+(info?JSON.stringify(info).slice(0,160):'')); };
+
+/* 이 함수는 게임 iframe 안의 전역에서 실행된다 (S, APP 등 let/const 접근 가능) */
+async function T(){
+  const rep=parent.__rep, W=ms=>new Promise(r=>setTimeout(r,ms));
+  const errsN=()=>__errs.length, newErr=n=>__errs.slice(n);
+  const closeModals=async()=>{ for(let i=0;i<30&&document.querySelector('#modal.on');i++){ const b=document.querySelector('#modal.on [data-mb]'); if(!b) break; b.click(); await W(70);} };
+  const step=async(name,fn)=>{ const n=errsN(); let info, ok=true; try{ info=await fn(); }catch(e){ ok=false; info='THROW '+(e&&e.message); }
+    const ne=newErr(n); if(ne.length){ ok=false; info={info,errs:ne.slice(0,5)}; } if(info&&info.bad){ ok=false; } rep(name,ok,info); };
+  const tapAt=(el,x,y,type='touch')=>{ for(const t of ['pointerdown','pointermove','pointerup']) el.dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerType:type,pointerId:7,isPrimary:true})); el.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:x,clientY:y})); };
+  const poke=async()=>{ const b=$("#gBody").getBoundingClientRect(); for(let i=0;i<14;i++){ const x=b.left+Math.random()*b.width,y=b.top+Math.random()*b.height; const el=document.elementFromPoint(x,y)||$("#gBody"); tapAt(el,x,y); await W(45);} for(const k of ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','Enter','1','2']){ dispatchEvent(new KeyboardEvent('keydown',{key:k,code:k.length>1?k:'Key'+k.toUpperCase(),bubbles:true})); await W(25); dispatchEvent(new KeyboardEvent('keyup',{key:k,code:k,bubbles:true})); } };
+  const brokenImgs=()=>[...document.querySelectorAll('img')].filter(i=>i.offsetParent&&i.complete&&!i.naturalWidth&&!/R0lGOD/.test(i.getAttribute('src')||'')).length;
+  const offStage=()=>{ const a=$("#app").getBoundingClientRect(); return [...document.querySelectorAll('.scr.on button, #hud button')].filter(b=>{ if(!b.offsetParent) return false; const r=b.getBoundingClientRect(); return r.width>0&&(r.right>a.right+2||r.bottom>a.bottom+2||r.left<a.left-2||r.top<a.top-2); }).map(b=>b.textContent.trim().slice(0,10)).slice(0,6); };
+
+  await document.fonts.ready; await W(400);
+  await step('부팅',async()=>({screen:APP.screen,font:document.fonts.check('16px dazelDS15'),W:APP.W,pxd:APP.pxd,coarse:matchMedia('(pointer:coarse)').matches,bad:!document.fonts.check('16px dazelDS15')}));
+  await step('오프닝 → 타이틀',async()=>{ await W(1500); let taps=0; for(let i=0;i<30&&APP.screen==='open';i++){ $('#scrOpen').click(); taps++; await W(500); } return {screen:APP.screen,taps,bad:APP.screen!=='title'}; });
+  await step('타이틀 화면',async()=>{ await W(1500); return {screen:APP.screen,btns:[...document.querySelectorAll('.scr.on button')].filter(b=>b.offsetParent).length,off:offStage(),broken:brokenImgs()}; });
+
+  // 1) 새 인생 → 캐릭터 만들기 → 시작 (실제 버튼)
+  await step('캐릭터 만들기',async()=>{ const B=t=>[...document.querySelectorAll('.scr.on button')].find(b=>b.offsetParent&&b.textContent.includes(t));
+    const go=B('새 인생'); if(!go) return {bad:1,why:'새 인생 버튼 없음',screen:APP.screen}; go.click(); await W(800);
+    for(let i=0;i<20&&APP.screen!=="make";i++){ const sc=document.querySelector('.scr.on'); sc&&tapAt(sc,300,200); await W(300); }
+    if(APP.screen!=="make") return {bad:1,screen:APP.screen};
+    for(const t of ['남자','🎲','↻','여자','🎲']){ B(t)?.click(); await W(250); }
+    for(const b of [...document.querySelectorAll('.scr.on button')].filter(b=>b.offsetParent&&!/뒤로|시작/.test(b.textContent)).slice(4)){ b.click(); await W(60); }
+    const off=offStage(), broken=brokenImgs(); B('이대로 시작')?.click(); await W(600);
+    for(let i=0;i<60&&APP.screen!=="home";i++){ const sc=document.querySelector('.scr.on'); sc&&tapAt(sc,300,200); const b=[...document.querySelectorAll('.scr.on button')].filter(b=>b.offsetParent)[0]; b&&b.click(); await W(300); }
+    await W(600); await closeModals(); return {screen:APP.screen,off,broken,bad:APP.screen!=="home"}; });
+
+  await step('집 화면',async()=>{ $("#phone").classList.remove("on"); await W(500); return {screen:APP.screen,day:S.day,off:offStage(),broken:brokenImgs(),hud:$("#hDay").textContent+' '+$("#hIn").textContent+'/'+$("#hOut").textContent}; });
+
+  // 2) 방 안 탭으로 걷기, 메뉴
+  await step('방 걷기·물건 메뉴',async()=>{ const rr=$("#room").getBoundingClientRect(); let menus=0;
+    for(let i=0;i<8;i++){ const x=rr.left+rr.width*(.25+.5*Math.random()), y=rr.top+rr.height*(.35+.45*Math.random()); const el=document.elementFromPoint(x,y); el&&tapAt(el,x,y); await W(700); if(document.querySelector('#menu.on, .menu.on')) menus++; await closeModals(); if(typeof closeMenu==='function') closeMenu(); }
+    return {menus,screen:APP.screen}; });
+
+  // 3) 미니게임 전부
+  S.money=5e6; S.level=9; for(const k of Object.keys(S.stats)) S.stats[k]=3;
+  for(const id of Object.keys(JOBS)) for(const t of [1,2,3]) await step(`알바 ${id} ${t}단계`,async()=>{ S.clock=9*60; S.fatigue=0; S.tierPick[id]=t; startMinigame(id,"out"); await W(800); const broken=brokenImgs(), off=offStage(); await poke(); await W(400); APP.mgQuit&&APP.mgQuit(); await W(200); const ok=!!document.querySelector('#modal.on'); await closeModals(); if(APP.screen!=="home"){ show("home"); buildRoom(); } return {modal:ok,broken,off,bad:!ok}; });
+  for(const id of ['dish','laundry','plants','cooking','doll']) await step(`집안일/부업 ${id}`,async()=>{ S.clock=9*60; S.fatigue=0; S.choresDone={}; startMinigame(id,"home"); await W(800); const broken=brokenImgs(), off=offStage(); await poke(); await W(400); APP.mgQuit&&APP.mgQuit(); await W(200); const ok=!!document.querySelector('#modal.on'); await closeModals(); show("home"); buildRoom(); return {modal:ok,broken,off,bad:!ok}; });
+  await step('부업 끝까지(시간 종료)',async()=>{ S.clock=9*60; startMinigame('doll','home'); const t0=Date.now(); while(APP.screen==="mg"&&!document.querySelector('#modal.on')&&Date.now()-t0<40000){ await poke(); await W(300);} const ok=!!document.querySelector('#modal.on'), txt=ok?$("#modalCard").innerText.replace(/\n/g,' ').slice(0,80):''; await closeModals(); show("home"); buildRoom(); return {ok,txt,sec:Math.round((Date.now()-t0)/1000),bad:!ok}; });
+
+  // 4) 꾸미기
+  await step('꾸미기: 모든 탭 썸네일',async()=>{ S.money=5e7; toggleDecorate(true); await W(300); const miss=[];
+    for(const [k] of CATS){ document.querySelector(`#shopTabs [data-cat="${k}"]`).click(); await W(1200); const im=[...document.querySelectorAll('#shopBody img')]; const bad=im.filter(i=>!i.complete||!i.naturalWidth||/R0lGOD/.test(i.getAttribute('src')||'')); if(bad.length) miss.push(k+':'+bad.length+'/'+im.length); }
+    return {miss,imgErr:__imgErr.slice(0,3),bad:miss.length>0}; });
+  await step('꾸미기: 가구 사서 놓기',async()=>{ let ok=0; const fail=[];
+    for(const [k] of CATS){ if(k==='surf'||k==='tpl') continue; document.querySelector(`#shopTabs [data-cat="${k}"]`).click(); await W(150);
+      for(const id of [...document.querySelectorAll('#shopBody [data-buy]')].map(b=>b.dataset.buy).slice(0,3)){ document.querySelector(`#shopBody [data-buy="${id}"]`)?.click(); await W(80); const n=S.placed.length; if(VIEW.ghost&&VIEW.ghost.ok) placeGhost(); if(S.placed.length>n) ok++; else fail.push(id); VIEW.ghost=null; renderGhost(); } }
+    return {ok,fail}; });
+  await step('꾸미기: 손가락으로 가구 끌기',async()=>{ const p=S.placed.find(q=>!GIX[q.id].fixed&&!GIX[q.id].wall); const n=document.querySelector(`#room [data-uid="${p.uid}"]`); if(!n) return {bad:1,why:'가구 노드 없음'}; const r=n.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height*.7; const before=p.x+','+p.y;
+    const ev=(t,xx,yy)=>n.dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,clientX:xx,clientY:yy,pointerType:'touch',pointerId:9,isPrimary:true}));
+    ev('pointerdown',x,y); for(let i=1;i<=10;i++){ ev('pointermove',x-i*9,y+i*4); await W(30);} ev('pointerup',x-90,y+40); await W(200);
+    return {before,after:p.x+','+p.y,moved:before!==(p.x+','+p.y)}; });
+  await step('무드등 책상 위',async()=>{ const desk=S.placed.find(q=>q.id==="DESK"); if(!desk) return {skip:'책상 없음'}; const p={id:"LAMP_T",line:"BSC",ci:0,x:desk.x,y:desk.y,rot:0,uid:-5}; return {onDesk:canPlace(p,-5)}; });
+  await step('꾸미기: 바닥·벽지·탬플릿',async()=>{ document.querySelector('#shopTabs [data-cat="surf"]').click(); await W(300); [...document.querySelectorAll('#shopBody button')].slice(0,8).forEach(b=>b.click()); await W(200); document.querySelector('#shopTabs [data-cat="tpl"]').click(); await W(300); const t=$("#shopBody").innerText.length; toggleDecorate(false); await W(200); return {tplText:t}; });
+
+  // 5) 동네·메뉴·휴대폰
+  await step('동네',async()=>{ goOut(); await W(600); await closeModals(); const off=offStage(), broken=brokenImgs(); S.pts=2; document.querySelector('#townStats [data-up]:not([disabled])')?.click(); document.querySelector('[data-tier]')?.click(); await W(200); goHome(); await W(300); await closeModals(); return {off,broken,screen:APP.screen}; });
+  await step('달력·우편·휴대폰·일시정지',async()=>{ openCalendar(); await W(200); const cal=document.querySelectorAll('#panel .cd').length; $("#panel").classList.remove("on"); openMail(); await W(150); $("#panel").classList.remove("on"); openPhone(true); await W(200); $("#phone").classList.remove("on"); setPause(true); await W(150); const pb=[...document.querySelectorAll('#pause button')].map(b=>b.textContent.trim().slice(0,8)); for(const k of ['sound','sound','F2','F3','F5','F5']) document.querySelector(`#pause [data-p="${k}"]`)?.click(); setPause(false); return {cal,pb:pb.length}; });
+  await step('투룸 확장',async()=>{ S.level=6; S.money=1e6; expandHouse(); await W(300); await closeModals(); return {house:S.house,bad:S.house!=="two"}; });
+  await step('며칠 자고 일어나기',async()=>{ for(let i=0;i<4;i++){ sleepEarly(true); await W(150); await closeModals(); } return {day:S.day,age:S.age,screen:APP.screen}; });
+  await step('실시간 흐름(8초)',async()=>{ const c=S.clock; await W(8000); await closeModals(); return {clockMoved:S.clock-c,bad:!(S.clock>c)}; });
+  await step('저장·이어하기',async()=>{ const d=S.day; save(); setPause(true); document.querySelector('#pause [data-p="title"]').click(); await W(500); const b=[...document.querySelectorAll('.scr.on button')].find(b=>/이어하기/.test(b.textContent)); if(!b) return {bad:1,why:'이어하기 없음'}; b.click(); await W(800); await closeModals(); return {screen:APP.screen,day:S.day,same:S.day===d,bad:S.day!==d}; });
+  await step('빚·압류·게임오버',async()=>{ S.placed=S.placed.filter(q=>GIX[q.id].fixed).concat(S.placed.filter(q=>!GIX[q.id].fixed).slice(0,2)); buildRoom(); S.money=-999999; for(let i=0;i<12&&APP.screen!=="end";i++){ sleepEarly(true); await W(400); await closeModals(); } await W(3500); await closeModals(); return {screen:APP.screen,modalLeft:!!document.querySelector('#modal.on'),bad:APP.screen!=="end"}; });
+  await step('다시 태어나기 → 시연 모드',async()=>{ document.querySelector('#scrEnd button')?.click(); await W(500); startGame("demo",false,{...DEFAULT_LOOK}); await W(500); await closeModals(); $("#phone").classList.remove("on"); for(let i=0;i<3;i++){ sleepEarly(true); await W(150); await closeModals(); } return {screen:APP.screen,day:S.day}; });
+  await step('인생 결산 버튼',async()=>{ setPause(true); await W(100); document.querySelector('#pause [data-p="end"]').click(); await W(200); [...document.querySelectorAll('#modal.on [data-mb]')].find(b=>/결산/.test(b.textContent))?.click(); await W(1200); return {screen:APP.screen,modal:!!document.querySelector('#modal.on'),off:offStage(),bad:APP.screen!=="end"}; });
+  rep('이미지 로드 실패(누적)',__imgErr.length===0,{n:__imgErr.length,first:__imgErr.slice(0,3)});
+  rep('전체 오류(누적)',__errs.length===0,{n:__errs.length,first:__errs.slice(0,6)});
+}
+fr.onload=async()=>{ log('loaded '+LABEL+' '+w+'x'+h); const G=fr.contentWindow;
+  try{ await G.eval('('+T.toString()+')()'); }catch(e){ __rep('하네스',false,String(e&&e.stack||e)); }
+  log('DONE fail='+out.fail.length); post(true); document.title='DONE '+out.fail.length; };
+setInterval(()=>post(false),15000);
+fr.src='/game.html';
+</script></body></html>

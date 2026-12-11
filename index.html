@@ -1959,6 +1959,9 @@ function thumbSVG(id,line,ci,W=76,H=70){
 }
 
 /* ===== g_core.js ===== */
+/* 손가락·마우스 붙잡기: 이미 뗀 손가락이면 브라우저가 오류를 던진다(일부 휴대폰·Safari) → 조용히 무시 */
+(function(){ const E=Element.prototype;
+  for(const k of ["setPointerCapture","releasePointerCapture"]){ const f=E[k]; if(f) E[k]=function(id){ try{ return f.call(this,id); }catch(e){} }; } })();
 /* =========================================================
    g_core.js — 설정(config) · 상태(state) · 시간 · 경제 · 메시지
    수치는 모두 CFG 한 곳에서 조정 (기획서 v2 기준)
