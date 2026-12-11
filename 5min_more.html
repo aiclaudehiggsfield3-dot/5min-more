@@ -2059,7 +2059,8 @@ const SEASONS = [["봄","🌸"],["여름","☀️"],["가을","🍂"],["겨울",
 const season = () => SEASONS[(S.day-1)%4];
 // 정식 주소: 저장(localStorage)은 주소마다 따로라 여기 하나로 모은다
 const HOME_URL = "https://aiclaudehiggsfield3-dot.github.io/5min-more/";
-const atHome = () => { try{ return location.hostname==="aiclaudehiggsfield3-dot.github.io" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }catch(e){ return false; } };
+// HTML 파일로 직접 연 경우(file:)·localhost·정식 주소에서는 안내 없이 그대로 쓴다. 다른 웹 주소(claude.ai 링크 등)에서만 안내
+const atHome = () => { try{ return location.protocol==="file:" || !location.hostname || location.hostname==="aiclaudehiggsfield3-dot.github.io" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }catch(e){ return true; } };
 const livingCost = (age=S.age) => CFG.LIVING.find(([a])=>age>=a)[1] + (S.house==="two"?CFG.TWO_ROOM.fee:0);
 const dayTotal = t => t.outside + t.rest + t.idle;
 

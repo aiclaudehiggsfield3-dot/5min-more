@@ -19,9 +19,9 @@
 | 화면 | 16:9 기준 무대 **960×540**. 창에 맞춰 확대·축소한다. 가로로 긴 화면(휴대폰)에서는 폭을 960~1280까지 늘려서 꽉 채운다. |
 | 글꼴 | **다젤DS15** (dazelDS15). 사용자가 준 글꼴이며 빌드할 때 HTML 안에 넣는다. 다른 글꼴 이름(Do Hyeon, Gowun Dodum, Galmuri11)은 빌드할 때 모두 이 글꼴로 바뀐다. |
 | 온라인 링크 | https://claude.ai/artifact/TPgkAytVuH4e2HkLfFC9bU (claude.ai 아티팩트, **공개** 상태 — 다시 올릴 때 shared_live "public" 필요) |
-| 아티팩트 정보 | slug `d5b8761f-d770-46e3-a73b-b1393642cd87`, 최신 버전 `1796968944-c175` (8번째 버전) |
+| 아티팩트 정보 | slug `d5b8761f-d770-46e3-a73b-b1393642cd87`, 최신 버전 `1796969078-be04` (9번째 버전) |
 
-**정식 주소 = GitHub Pages** https://aiclaudehiggsfield3-dot.github.io/5min-more/ (사용자 결정). 저장(localStorage)은 주소마다 따로라 이 주소 하나로 모은다. 다른 주소(claude.ai 링크, 파일로 열기 등)에서 열면 타이틀에 "저장은 정식 주소에서만 이어져요 · 정식 주소로 가기" 안내가 뜬다(`HOME_URL`, `atHome()` in g_core.js, `#homeNote`). localhost에서는 안 뜬다.
+**정식 주소 = GitHub Pages** https://aiclaudehiggsfield3-dot.github.io/5min-more/ (사용자 결정). 저장(localStorage)은 주소마다 따로라 이 주소 하나로 모은다. 다른 주소(claude.ai 링크, 파일로 열기 등)에서 열면 타이틀에 "저장은 정식 주소에서만 이어져요 · 정식 주소로 가기" 안내가 뜬다(`HOME_URL`, `atHome()` in g_core.js, `#homeNote`). **HTML 파일을 직접 열었을 때(file:)**와 localhost에서는 안 뜨고 그냥 된다(사용자 요청: "html에서는 그냥 되게"). HTML 파일로 열어도 저장·이어하기가 되는 것을 크롬과 맥 Safari에서 확인했다.
 
 **공유 상태:** 사용자가 claude.ai 링크를 공개로 바꿨다. 로그인 없이 확실히 열리는 곳은 GitHub Pages 주소(아래 7장)다. HTML 파일을 직접 보내면 PC 브라우저에서는 바로 실행된다. 아이폰은 받은 HTML 파일을 미리보기로만 열어서 실행이 잘 안 된다.
 
@@ -254,6 +254,6 @@ node patch.js && node skin.js && node skin2.js && node skin3.js && node build.js
 - 그림은 깨끗한 손찍기 픽셀이어야 한다. 디더링으로 지저분해지는 것을 싫어한다.
 - 귀여운 톤을 유지한다(크림·파스텔 + 진갈색 외곽선).
 - 기능 요청은 바로 구현하고 브라우저에서 확인한 뒤 보고한다.
-- 수정이 끝나면 `5min_more.html`을 다시 빌드하고, **같은 claude.ai 링크에도 새 버전을 올리는 흐름**이었다(마지막으로 올린 버전 `1796968944-c175`).
+- 수정이 끝나면 `5min_more.html`을 다시 빌드하고, **같은 claude.ai 링크에도 새 버전을 올리는 흐름**이었다(마지막으로 올린 버전 `1796969078-be04`).
   - 다른 계정의 Claude는 이 아티팩트를 고칠 수 없다. 그 경우 새 링크를 만들거나 파일로 전달해야 한다.
 - 결과 HTML이나 링크를 외부에 공개하는 일은 사용자가 직접 결정한다.
