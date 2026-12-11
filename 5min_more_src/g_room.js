@@ -89,6 +89,23 @@ const GI = [
   {id:"TAPESTRY",name:"태피스트리",cat:"deco",price:8000,comfort:1,wall:1},
   {id:"CURTAIN",name:"커튼",cat:"deco",price:18000,comfort:2,wall:1,ww:1.5,hang:0.05},
   {id:"MIRROR",name:"전신 거울",cat:"deco",price:12000,comfort:0,tw:1,td:1,dw:0.5,dd:0.1},
+  // 욕실·현관 (타일 바닥 방에만 놓을 수 있음)
+  {id:"TOILET",name:"양변기",cat:"bath",price:40000,comfort:2,tw:1,td:2,dw:0.4,dd:0.7},
+  {id:"BASIN",name:"세면대",cat:"bath",price:35000,comfort:2,tw:2,td:1,dw:0.6,dd:0.45},
+  {id:"SHOWER",name:"샤워 부스",cat:"bath",price:60000,comfort:3,tw:2,td:2,dw:0.9,dd:0.9},
+  {id:"TUB",name:"욕조",cat:"bath",price:120000,comfort:12,tw:4,td:2,dw:1.7,dd:0.75,act:["bath"]},
+  {id:"TOWEL",name:"수건장",cat:"bath",price:20000,comfort:1,tw:1,td:1,dw:0.4,dd:0.3},
+  {id:"BMIRROR",name:"욕실 수납 거울장",cat:"bath",price:15000,comfort:1,wall:1},
+  {id:"SHOE",name:"신발장",cat:"bath",price:30000,comfort:1,tw:2,td:1,dw:1.0,dd:0.35},
+  {id:"BENCH",name:"현관 벤치",cat:"bath",price:25000,comfort:2,tw:2,td:1,dw:1.0,dd:0.4,act:["sit"]},
+  // 서재·드레스룸
+  {id:"BOOKW",name:"벽면 대형 책장",cat:"study",price:90000,comfort:4,tw:4,td:1,dw:1.6,dd:0.35},
+  {id:"CAB",name:"서류 수납장",cat:"study",price:15000,comfort:0,tw:1,td:1,dw:0.4,dd:0.5,surf:1},
+  {id:"OCHAIR",name:"사무용 의자",cat:"study",price:30000,comfort:3,tw:2,td:2,dw:0.6,dd:0.6,act:["sit"]},
+  {id:"VANITY",name:"화장대",cat:"study",price:45000,comfort:3,tw:2,td:1,dw:0.9,dd:0.45},
+  {id:"HANGER",name:"시스템 행거",cat:"study",price:50000,comfort:2,tw:3,td:1,dw:1.2,dd:0.5},
+  {id:"DISLAND",name:"드레스룸 아일랜드장",cat:"study",price:110000,comfort:5,tw:3,td:2,dw:1.2,dd:0.6,surf:1},
+  {id:"DSTOOL",name:"파우더 스툴",cat:"study",price:15000,comfort:1,tw:1,td:1,dw:0.45,dd:0.45,act:["sit"]},
   // 붙박이 (상점에 없음)
   {id:"SINK",name:"싱크대",cat:"fixed",fixed:1,tw:3,td:1,dw:1.5,dd:0.5,act:["dish","cooking"],noSpecial:1},
   {id:"WASHER",name:"세탁기",cat:"fixed",fixed:1,tw:1,td:1,dw:0.5,dd:0.5,h:0.85,act:["laundry"],noSpecial:1},
@@ -97,7 +114,7 @@ const GI = [
 const GIX = Object.fromEntries(GI.map(g=>[g.id,g]));
 const CATS = [
   ["bed","🛏️","침대"],["sofa","🛋️","소파·의자"],["desk","🗄️","책상·수납"],["appl","📺","가전"],
-  ["light","💡","조명"],["plant","🪴","식물"],["deco","🖼️","소품"],["surf","🧱","바닥·벽지"],["tpl","📋","탬플릿"],
+  ["light","💡","조명"],["plant","🪴","식물"],["deco","🖼️","소품"],["bath","🛁","욕실·현관"],["study","📚","서재·드레스"],["surf","🧱","집·바닥·벽지"],["tpl","📋","탬플릿"],
 ];
 // 스페셜 라인: 카탈로그 6컨셉 · 가격 배수 = 카탈로그 pMul, 안락도 ×1.4
 const LINES = [{code:"BSC",name:"기본",icon:"⬜",colors:BASIC.colors,mul:1,cmul:1}]

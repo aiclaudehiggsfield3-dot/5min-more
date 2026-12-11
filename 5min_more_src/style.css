@@ -398,3 +398,8 @@ body.fill #app{border-radius:0;box-shadow:none}
 /* 정식 주소 안내 (다른 주소에서 열었을 때만) */
 .hnote{font-size:12px;text-align:center;margin:0;padding:5px 10px;background:#fff3c4;border:2px solid #4a2f24;border-radius:4px;color:#4a2f24}
 .hnote a{color:#d9603a;font-weight:700}
+/* 2층집: 층 전환 */
+#floorSw{position:absolute;left:12px;top:62px;display:flex;gap:4px;z-index:4}
+#floorSw button{font-family:"Do Hyeon";font-size:17px;padding:4px 12px;border:2.5px solid var(--line);border-radius:12px;background:var(--cream);color:var(--line);box-shadow:0 3px 0 #c79a72;cursor:pointer}
+#floorSw button.on{background:#ffd98a}
+#labG .rlab text{paint-order:stroke;stroke:rgba(255,250,240,.7);stroke-width:5px}

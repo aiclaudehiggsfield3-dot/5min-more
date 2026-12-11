@@ -424,7 +424,7 @@ function pixWall(I,T,onL,onB,W,D){
   const wc=shade(T.wall,-0.07), wcL=shade(T.wallL,-0.07), rail="#c79a72", Z=0.85;
   I.poly([onL(0,0),onL(D,0),onL(D,Z),onL(0,Z)],wcL); I.poly([onB(0,0),onB(W,0),onB(W,Z),onB(0,Z)],wc);
   for(let a=0.25;a<D;a+=0.25) I.line(onL(a,0.08),onL(a,Z),shade(T.wallL,-0.14),2);
-  for(let a=0.25;a<W;a+=0.25) if(a<DOOR.x0-0.08||a>DOOR.x1+0.08) I.line(onB(a,0.08),onB(a,Z),shade(T.wall,-0.14),2);
+  const DR=DOOR_(); for(let a=0.25;a<W;a+=0.25) if(!DR||a<DOOR_().x0-0.08||a>DOOR_().x1+0.08) I.line(onB(a,0.08),onB(a,Z),shade(T.wall,-0.14),2);
   I.line(onL(0,Z),onL(D,Z),rail,5); I.line(onB(0,Z),onB(W,Z),rail,5);
   I.line(onL(0,Z+0.025),onL(D,Z+0.025),"#e9c49a",2); I.line(onB(0,Z+0.025),onB(W,Z+0.025),"#e9c49a",2);
   I.line(onL(0,WALL_H-0.06),onL(D,WALL_H-0.06),"#e2c39c",4); I.line(onB(0,WALL_H-0.06),onB(W,WALL_H-0.06),"#e2c39c",4);

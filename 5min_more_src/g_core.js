@@ -15,7 +15,9 @@ const CFG = {
   DAY_START: 7*60, DAY_END: 25*60, CLOSE: 22*60, COMMUTE: 30, MOM_AFTERNOON: 13*60,
   START_MONEY: 30000,
   LIVING: [[40,25000],[30,18000],[20,12000]],   // [나이 이상, 하루 생활비]
-  TWO_ROOM: {price:200000, lv:5, fee:8000},
+  EXPAND: { // 집 넓히기: 원룸 → 투룸 → 2층집 (관리비는 하루 생활비에 더해짐)
+    two:{price:200000, lv:5, fee:8000, note:"방 2개 · 욕실 · 주방"},
+    house:{price:800000, lv:8, fee:15000, note:"2층 · 안방 · 서재 · 드레스룸"} },
   REST_LINE: 30, TIRED: 70, NIGHT_RECOVER: 60,
   REST: {nap:30, sit:8, tv:15, game:10},       // REST_WIN 실제 초당 피로 회복량
   JOB_TIME_SCALE: 0.6,
@@ -48,7 +50,7 @@ const CHORES = {
 };
 const ACT_LABEL = {
   nap:"낮잠 자기", sleep:"오늘은 그만 자기", sit:"앉아서 쉬기", tv:"TV 보기", game:"게임하기", doll:"인형 눈 붙이기 (부업)",
-  dish:"설거지", cooking:"요리", laundry:"빨래 개기", plants:"화분 물주기", calendar:"달력 보기",
+  dish:"설거지", cooking:"요리", bath:"반신욕 하기", laundry:"빨래 개기", plants:"화분 물주기", calendar:"달력 보기",
 };
 
 let S = null;           // 전역 게임 상태
@@ -62,12 +64,12 @@ function newState(mode){
     house:"one", wp:"AUTO", fl:"AUTO", ownWp:["AUTO"], ownFl:["AUTO"],
     placed:[
       {uid:1,id:"SINK",line:"BSC",ci:0,x:0,y:0,rot:0},
-      {uid:2,id:"WASHER",line:"BSC",ci:0,x:3,y:0,rot:0},
+      {uid:2,id:"WASHER",line:"BSC",ci:0,x:11,y:8,rot:0},
       {uid:3,id:"CAL",line:"BSC",ci:0,wall:"b",a:3.5,rot:0},
       {uid:4,id:"MATTRESS",line:"BSC",ci:0,x:0,y:3,rot:0},
       {uid:5,id:"DESK",line:"BSC",ci:0,x:5,y:0,rot:0},
     ], uidN:6,
-    pc:{x:2.25,y:2.25},
+    pc:{x:2.25,y:2.25,f:0}, layoutV:2,
     materials:CFG.DOLL.sets, choresDone:{},
     today:{outside:0,rest:0,idle:0,decorate:0,earned:0,spent:0},
     history:[], templatesDone:[], tplStart:{godsaeng:{day:1,age:20}},
@@ -95,7 +97,7 @@ const season = () => SEASONS[(S.day-1)%4];
 const HOME_URL = "https://aiclaudehiggsfield3-dot.github.io/5min-more/";
 // HTML 파일로 직접 연 경우(file:)·localhost·정식 주소에서는 안내 없이 그대로 쓴다. 다른 웹 주소(claude.ai 링크 등)에서만 안내
 const atHome = () => { try{ return location.protocol==="file:" || !location.hostname || location.hostname==="aiclaudehiggsfield3-dot.github.io" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }catch(e){ return true; } };
-const livingCost = (age=S.age) => CFG.LIVING.find(([a])=>age>=a)[1] + (S.house==="two"?CFG.TWO_ROOM.fee:0);
+const livingCost = (age=S.age) => CFG.LIVING.find(([a])=>age>=a)[1] + (CFG.EXPAND[S.house]?.fee||0);
 const dayTotal = t => t.outside + t.rest + t.idle;
 
 /* ---- 레벨 · 능력치 ---- */

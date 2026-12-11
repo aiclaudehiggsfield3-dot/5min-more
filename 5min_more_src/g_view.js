@@ -1,10 +1,70 @@
 /* =========================================================
    g_view.js — 집 화면: 렌더링 · 캐릭터 · 이동(A*) · 상호작용 · 꾸미기 배치
    ========================================================= */
-const ROOMDIM = {one:{NX:10,NY:8}, two:{NX:16,NY:10}};
-const DOOR = {x0:4.08, x1:4.92, tiles:[[8,0],[9,0]]};
-const WINDOWS = () => [["l",1.0,2.3],["b",0.25,1.25]].concat(S.house==="two"?[["b",5.6,7.0]]:[]);
-const dims = () => { const r=ROOMDIM[S.house]; return {NX:r.NX, NY:r.NY, W:r.NX*TILE, D:r.NY*TILE}; };
+/* 집 설계: furniture_catalog(원룸 · 투룸 · 2층 주택)를 게임용으로 옮김
+   방: [이름, x, y, w, d, 타일바닥?] (m) · 칸막이: [x0,y0,x1,y1,[[문 시작,끝],...]] · 창: [벽, 시작, 끝]
+   door: 현관문(뒤 벽) · stair: 1층 계단(올라가는 칸 up) · void: 2층 계단 구멍(도착 칸 arrive) */
+const HOUSES = {
+  one:{name:"원룸", floors:[{W:6,D:5,
+    rooms:[["원룸",0,0,4.5,5],["현관",4.5,0,1.5,3,1],["욕실",4.5,3,1.5,2,1]],
+    walls:[[4.5,0,4.5,5,[[1.5,2.5]]],[4.5,3,6,3,[[5.0,6.0]]]],
+    windows:[["l",1.0,2.3],["b",0.25,1.25]],
+    door:{x0:4.7,x1:5.5,tiles:[[9,0],[10,0]]},
+    fixed:{SINK:{x:0,y:0},WASHER:{x:11,y:8},CAL:{wall:"b",a:3.5}}}]},
+  two:{name:"투룸", floors:[{W:10,D:6,
+    rooms:[["침실",0,0,3.5,3],["작은방",0,3,3.5,3],["거실",3.5,0,5,4],["현관",8.5,0,1.5,4,1],["욕실",3.5,4,2.5,2,1],["주방",6,4,4,2,1]],
+    walls:[[3.5,0,3.5,6,[[1.0,2.0],[3.0,4.0]]],[0,3,3.5,3,[]],[3.5,4,10,4,[[4.5,5.5],[6.0,7.0]]],[8.5,0,8.5,4,[[1.5,2.5]]],[6,4,6,6,[]]],
+    windows:[["b",0.9,2.6],["b",4.5,6.5],["l",4.3,5.5]],
+    door:{x0:8.7,x1:9.5,tiles:[[17,0],[18,0]]},
+    fixed:{SINK:{x:15,y:8},WASHER:{x:11,y:8},CAL:{wall:"b",a:7.6}}}]},
+  house:{name:"2층집", floors:[{W:10,D:7, name:"1층",
+    rooms:[["현관",0,0,2.5,2,1],["욕실",0,2,2.5,2.5,1],["거실",2.5,0,7.5,4.5],["게스트룸",0,4.5,4,2.5],["주방·다이닝",4,4.5,6,2.5,1]],
+    walls:[[2.5,0,2.5,4.5,[[0.5,1.5]]],[0,2,2.5,2,[[0.5,1.5]]],[0,4.5,10,4.5,[[3.0,4.0],[7.0,8.5]]],[4,4.5,4,7,[]]],
+    windows:[["b",3.5,5.5],["b",6.5,8.0],["l",5.0,6.3]],
+    door:{x0:0.6,x1:1.4,tiles:[[1,0],[2,0]]},
+    stair:{x:9,y:0,w:1,d:3.5,up:[[18,7],[19,7]]},
+    fixed:{SINK:{x:10,y:9},WASHER:{x:4,y:4},CAL:{wall:"b",a:6.0}}},
+   {W:10,D:7, name:"2층",
+    rooms:[["안방",0,0,7.5,3.5],["계단홀",7.5,0,2.5,7],["서재",0,3.5,4,3.5],["드레스룸",4,3.5,3.5,3.5]],
+    walls:[[7.5,0,7.5,7,[[1.5,2.5],[5.0,6.0]]],[0,3.5,7.5,3.5,[[2.5,3.5]]],[4,3.5,4,7,[]]],
+    windows:[["b",2.0,4.0],["l",0.7,2.3],["l",4.5,6.0]],
+    void:{x:9,y:0,w:1,d:3.5,arrive:[[18,7],[19,7]]}}]},
+};
+const HOUSE_ORDER = ["one","two","house"];
+const fOf = p => p.f||0;
+const floorDef = () => HOUSES[S.house].floors[Math.min(VIEW.floor||0, HOUSES[S.house].floors.length-1)];
+const HERE = () => S.placed.filter(p=>fOf(p)===(VIEW.floor||0));
+const DOOR_ = () => floorDef().door||null;
+const WINDOWS = () => floorDef().windows;
+const dims = () => { const F=floorDef(); return {NX:Math.round(F.W/TILE), NY:Math.round(F.D/TILE), W:F.W, D:F.D}; };
+// 칸막이 · 계단 → 막힌 칸 경계(EDGE), 비워둘 칸(KEEP), 구조물 칸(STRUCTB)
+const _structCache = {};
+function structOf(){
+  const k=S.house+":"+(VIEW.floor||0); if(_structCache[k]) return _structCache[k];
+  const F=floorDef(), v=new Set(), h=new Set(), keep=new Set(), blk=[];
+  const inGap=(c,g)=>g.some(([a,b])=>c>a&&c<b);
+  F.walls.forEach(([x0,y0,x1,y1,g])=>{
+    if(x0===x1){ const X=Math.round(x0/TILE); for(let t=Math.round(y0/TILE);t<Math.round(y1/TILE);t++){ const c=(t+.5)*TILE; if(inGap(c,g)){keep.add((X-1)+","+t);keep.add(X+","+t);} else v.add(X+","+t); } }
+    else { const Y=Math.round(y0/TILE); for(let t=Math.round(x0/TILE);t<Math.round(x1/TILE);t++){ const c=(t+.5)*TILE; if(inGap(c,g)){keep.add(t+","+(Y-1));keep.add(t+","+Y);} else h.add(t+","+Y); } }
+  });
+  (F.door?.tiles||[]).forEach(([x,y])=>keep.add(x+","+y));
+  const st=F.stair||F.void; if(st){ blk.push({x:Math.round(st.x/TILE),y:Math.round(st.y/TILE),w:Math.round(st.w/TILE),h:Math.round(st.d/TILE)}); (st.up||st.arrive).forEach(([x,y])=>keep.add(x+","+y)); }
+  return _structCache[k]={v,h,keep,blk};
+}
+function crossesWall(f){ const E=structOf();
+  for(let X=f.x+1;X<f.x+f.w;X++) for(let y=f.y;y<f.y+f.h;y++) if(E.v.has(X+","+y)) return true;
+  for(let Y=f.y+1;Y<f.y+f.h;Y++) for(let x=f.x;x<f.x+f.w;x++) if(E.h.has(x+","+Y)) return true;
+  return false; }
+function roomAt(f){ const cx=(f.x+f.w/2)*TILE, cy=(f.y+f.h/2)*TILE; const r=floorDef().rooms.find(([n,x,y,w,d])=>cx>=x&&cx<=x+w&&cy>=y&&cy<=y+d); return r?r[0]:""; }
+function inTileRoom(f){ return floorDef().rooms.some(([n,x,y,w,d,t])=>t && f.x*TILE>=x-1e-6 && f.y*TILE>=y-1e-6 && (f.x+f.w)*TILE<=x+w+1e-6 && (f.y+f.h)*TILE<=y+d+1e-6); }
+function edgeBlocked(x,y,r){ const E=structOf(), T=TILE;
+  const tx0=Math.floor((x-r)/T), tx1=Math.floor((x+r)/T), ty0=Math.floor((y-r)/T), ty1=Math.floor((y+r)/T);
+  if(tx0!==tx1) for(let t=ty0;t<=ty1;t++) if(E.v.has(tx1+","+t)) return true;
+  if(ty0!==ty1) for(let t=tx0;t<=tx1;t++) if(E.h.has(t+","+ty1)) return true;
+  return false; }
+// 한 칸 이동이 칸막이에 막히는지 (BFS용)
+function stepBlocked(x,y,dx,dy){ const E=structOf();
+  if(dx) return E.v.has((dx>0?x+1:x)+","+y); return E.h.has(x+","+(dy>0?y+1:y)); }
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 
@@ -20,12 +80,13 @@ const ovl = (a,b) => a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.h && b.y<a.y+a.h;
 const inside = (a,b) => a.x>=b.x && a.y>=b.y && a.x+a.w<=b.x+b.w && a.y+a.h<=b.y+b.h;
 // 무드등 같은 탁상 소품: 책상·협탁 등(surf) 위에 겹치면 그 위에 올라간다
 function hostOf(p){ if(!GIX[p.id].top||GIX[p.id].wall) return null; const f=footprint(p);
-  return S.placed.find(q=>q.uid!==p.uid && GIX[q.id].surf && inside(f,footprint(q)))||null; }
+  return HERE().find(q=>q.uid!==p.uid && GIX[q.id].surf && inside(f,footprint(q)))||null; }
 function baseZ(p){ const h=hostOf(p); return h?heightOf(h):0; }
 function gridBlocked(ignoreUid){
   const {NX,NY}=dims(), g=[...Array(NY)].map(()=>Array(NX).fill(0));
-  S.placed.forEach(p=>{ const G=GIX[p.id]; if(G.wall||G.rug||p.uid===ignoreUid) return;
+  HERE().forEach(p=>{ const G=GIX[p.id]; if(G.wall||G.rug||p.uid===ignoreUid) return;
     const f=footprint(p); for(let y=f.y;y<f.y+f.h;y++) for(let x=f.x;x<f.x+f.w;x++) if(g[y]&&g[y][x]!==undefined) g[y][x]=1; });
+  structOf().blk.forEach(f=>{ for(let y=f.y;y<f.y+f.h;y++) for(let x=f.x;x<f.x+f.w;x++) if(g[y]&&g[y][x]!==undefined) g[y][x]=1; });
   return g;
 }
 function canPlace(p, ignoreUid){
@@ -33,16 +94,19 @@ function canPlace(p, ignoreUid){
   if(G.wall){
     const d=giDims(p), L=p.wall==="b"?W:D;
     if(p.a<0||p.a+d.w>L+1e-6) return false;
-    if(p.wall==="b" && p.a<DOOR.x1 && p.a+d.w>DOOR.x0-0.02) return false;
+    const DR=DOOR_(); if(DR && p.wall==="b" && p.a<DR.x1 && p.a+d.w>DR.x0-0.02) return false;
     if(p.id!=="CURTAIN" && d.z+d.h>0.95 && d.z<2.05 && WINDOWS().some(([w,a0,a1])=>w===p.wall && p.a<a1+0.03 && p.a+d.w>a0-0.03)) return false;
-    return !S.placed.some(q=>q.uid!==ignoreUid && GIX[q.id].wall && q.wall===p.wall && p.a<q.a+giDims(q).w-1e-6 && q.a<p.a+d.w-1e-6);
+    return !HERE().some(q=>q.uid!==ignoreUid && GIX[q.id].wall && q.wall===p.wall && p.a<q.a+giDims(q).w-1e-6 && q.a<p.a+d.w-1e-6);
   }
   const f=footprint(p); if(f.x<0||f.y<0||f.x+f.w>NX||f.y+f.h>NY) return false;
-  if(G.rug) return !S.placed.some(q=>q.uid!==ignoreUid && GIX[q.id].rug && ovl(f,footprint(q)));
-  if(DOOR.tiles.some(([x,y])=>ovl(f,{x,y,w:1,h:1}))) return false;
+  if(crossesWall(f)) return false;
+  if(G.cat==="bath" && !inTileRoom(f)) return false;
+  if(G.rug) return !HERE().some(q=>q.uid!==ignoreUid && GIX[q.id].rug && ovl(f,footprint(q)));
+  const E=structOf(); if([...E.keep].some(k=>{const [x,y]=k.split(",").map(Number); return ovl(f,{x,y,w:1,h:1});})) return false;
+  if(E.blk.some(b=>ovl(f,b))) return false;
   const pt={x:Math.floor(S.pc.x/TILE), y:Math.floor(S.pc.y/TILE), w:1, h:1};
-  if(VIEW.mode!=="decorate" && ovl(f,pt)) return false;
-  const others=S.placed.filter(q=>q.uid!==ignoreUid && q.uid!==p.uid && !GIX[q.id].wall && !GIX[q.id].rug && ovl(f,footprint(q)));
+  if(VIEW.mode!=="decorate" && !VIEW.fitting && ovl(f,pt)) return false;
+  const others=HERE().filter(q=>q.uid!==ignoreUid && q.uid!==p.uid && !GIX[q.id].wall && !GIX[q.id].rug && ovl(f,footprint(q)));
   if(G.top) return !others.length || !!(others.length===1 && GIX[others[0].id].surf && inside(f,footprint(others[0])));
   return !others.some(q=>!(G.surf && GIX[q.id].top));
 }
@@ -71,11 +135,17 @@ function windowScene(I,P,a,b){
   I.line(P(a-0.28,2.18),P(b+0.28,2.18),"#a8795a",5);
 }
 function staticSVG(){
-  const {W,D}=dims(), T=surfTheme(), I=new Iso(), H=WALL_H;
+  const {W,D}=dims(), F=floorDef(), T=surfTheme(), I=new Iso(), H=WALL_H, fl=VIEW.floor||0;
   I.box(-0.14,-0.14,-0.2,W+0.14,D+0.14,0.2,"#d9bfa0");
-  I.top(0,0,0.001,W,D,T.floor); if(T.fl.pat==="plank") pixFloor(I,T.floor,W,D); else if(T.fl.pat) floorPat(I,T.fl,0,0,W,D);
+  // 방마다 바닥: 욕실·현관·주방은 타일, 나머지는 산 바닥재
+  F.rooms.forEach(([n,x,y,w,d,t])=>{
+    if(t){ const col=n==="현관"?"#e6dccb":n==="욕실"?"#dcebee":"#eee6da"; I.top(x,y,0.001,w,d,col);
+      for(let a=x+0.25;a<x+w-0.05;a+=0.25) I.line([a,y,0.002],[a,y+d,0.002],shade(col,-0.12),1.6);
+      for(let c=y+0.25;c<y+d-0.05;c+=0.25) I.line([x,c,0.002],[x+w,c,0.002],shade(col,-0.12),1.6); }
+    else { I.top(x,y,0.001,w,d,T.floor); if(T.fl.pat==="plank") I.at(x,y,0,()=>pixFloor(I,T.floor,w,d)); else if(T.fl.pat) floorPat(I,T.fl,x,y,w,d); }
+  });
   // 먼지 자국 (압류된 자리)
-  S.dust.forEach(d=>I.flat([[d.x+0.05,d.y+0.05,0.003],[d.x+d.w-0.05,d.y+0.05,0.003],[d.x+d.w-0.05,d.y+d.h-0.05,0.003],[d.x+0.05,d.y+d.h-0.05,0.003]],"#8d8378",0.28));
+  S.dust.filter(d=>(d.f||0)===fl).forEach(d=>I.flat([[d.x+0.05,d.y+0.05,0.003],[d.x+d.w-0.05,d.y+0.05,0.003],[d.x+d.w-0.05,d.y+d.h-0.05,0.003],[d.x+0.05,d.y+d.h-0.05,0.003]],"#8d8378",0.28));
   // 벽 2면
   I.box(-0.14,-0.14,0,0.14,D+0.14,H,T.wallL);
   I.box(0,-0.14,0,W,0.14,H,T.wall);
@@ -85,23 +155,43 @@ function staticSVG(){
   I.line(onL(0,0.07),onL(D,0.07),"#c79a72",4); I.line(onB(0,0.07),onB(W,0.07),"#c79a72",4);
   I.line(onL(0,H),onL(D,H),"#b98a63",3); I.line(onB(0,H),onB(W,H),"#b98a63",3);
   WINDOWS().forEach(([w,a0,a1])=>windowScene(I,w==="l"?onL:onB,a0,a1));
-  // 현관문
-  const P=onB, a=DOOR.x0, b=DOOR.x1;
-  I.poly([P(a-0.06,0),P(b+0.06,0),P(b+0.06,2.12),P(a-0.06,2.12)],"#b98a63");
-  I.poly([P(a,0),P(b,0),P(b,2.05),P(a,2.05)],"#e9b27f");
-  I.poly([P(a+0.1,1.15),P(b-0.1,1.15),P(b-0.1,1.9),P(a+0.1,1.9)],"#f3c99c");
-  I.poly([P(a+0.1,0.2),P(b-0.1,0.2),P(b-0.1,1.0),P(a+0.1,1.0)],"#f3c99c");
-  { const q=P(b-0.13,1.05); I.ball(q[0],q[1],q[2],0.035,"#ffd36b"); }
-  I.flat([[a,0.02,0.002],[b,0.02,0.002],[b,0.45,0.002],[a,0.45,0.002]],"#c9785a",0.85);
+  // 현관문 (1층만)
+  const DR=DOOR_(), P=onB; let a=0,b=0;
+  if(DR){ a=DR.x0; b=DR.x1;
+    I.poly([P(a-0.06,0),P(b+0.06,0),P(b+0.06,2.12),P(a-0.06,2.12)],"#b98a63");
+    I.poly([P(a,0),P(b,0),P(b,2.05),P(a,2.05)],"#e9b27f");
+    I.poly([P(a+0.1,1.15),P(b-0.1,1.15),P(b-0.1,1.9),P(a+0.1,1.9)],"#f3c99c");
+    I.poly([P(a+0.1,0.2),P(b-0.1,0.2),P(b-0.1,1.0),P(a+0.1,1.0)],"#f3c99c");
+    { const q=P(b-0.13,1.05); I.ball(q[0],q[1],q[2],0.035,"#ffd36b"); }
+    I.flat([[a,0.02,0.002],[b,0.02,0.002],[b,0.45,0.002],[a,0.45,0.002]],"#c9785a",0.85); }
   let svg=psSVG(I.ps,{sw:1.6});
   // 러그는 바닥 레이어에
-  S.placed.filter(p=>GIX[p.id].rug).forEach(p=>{ svg+=`<g data-uid="${p.uid}" class="it">${itemMarkup(p)}</g>`; });
+  HERE().filter(p=>GIX[p.id].rug).forEach(p=>{ svg+=`<g data-uid="${p.uid}" class="it">${itemMarkup(p)}</g>`; });
   // 문 클릭 영역 · 우편
-  const dq=[P(a,0),P(b,0),P(b,2.05),P(a,2.05)].map(t=>P2S(...t).map(n=>n.toFixed(1)).join(",")).join(" ");
-  svg+=`<polygon class="doorhit" data-door="1" points="${dq}" fill="transparent"/>`;
-  S.mail.forEach((m,i)=>{ const [sx,sy]=P2S(4.2+i*0.18,0.32,0.01);
-    svg+=`<g data-door="1" class="mail" transform="translate(${sx.toFixed(1)},${sy.toFixed(1)}) rotate(${-8+i*9})"><rect x="-17" y="-11" width="34" height="22" rx="3" fill="${m.red?"#f0645a":"#fffaf0"}" stroke="#8a5a3c" stroke-width="2"/><path d="M-17 -11 L0 3 L17 -11" fill="none" stroke="#8a5a3c" stroke-width="2"/></g>`; });
+  if(DR){
+    const dq=[P(a,0),P(b,0),P(b,2.05),P(a,2.05)].map(t=>P2S(...t).map(n=>n.toFixed(1)).join(",")).join(" ");
+    svg+=`<polygon class="doorhit" data-door="1" points="${dq}" fill="transparent"/>`;
+    S.mail.forEach((m,i)=>{ const [sx,sy]=P2S(a+0.12+i*0.18,0.32,0.01);
+      svg+=MAIL_SVG(sx,sy,i,m); });
+  }
   return svg;
+}
+// 칸막이 · 계단: 가구와 함께 깊이 정렬되는 구조물
+const MAIL_SVG=(sx,sy,i,m)=>`<g data-door="1" class="mail" transform="translate(${sx.toFixed(1)},${sy.toFixed(1)}) rotate(${-8+i*9})"><rect x="-17" y="-11" width="34" height="22" rx="3" fill="${m.red?"#f0645a":"#fffaf0"}" stroke="#8a5a3c" stroke-width="2"/><path d="M-17 -11 L0 3 L17 -11" fill="none" stroke="#8a5a3c" stroke-width="2"/></g>`;
+function structNodes(){
+  const F=floorDef(), T=surfTheme(), out=[], PH=0.42, t=0.1, NS="http://www.w3.org/2000/svg";
+  const mk=(box,draw,attr)=>{ const I=new Iso(); draw(I); const g=document.createElementNS(NS,"g"); g.setAttribute("class","it wallp");
+    if(attr) for(const k in attr) g.setAttribute(k,attr[k]); pxAttach(g, psSVG(I.ps,{sw:1.6})); out.push({...box,el:g,uid:"w"+out.length}); };
+  F.walls.forEach(([x0,y0,x1,y1,gaps])=>{
+    const along=x0===x1?"y":"x", a0=along==="y"?y0:x0, a1=along==="y"?y1:x1, segs=[]; let s=a0;
+    gaps.slice().sort((p,q)=>p[0]-q[0]).forEach(([g0,g1])=>{ if(g0>s) segs.push([s,g0]); s=g1; }); if(s<a1) segs.push([s,a1]);
+    segs.forEach(([p,q])=>{ const bx=along==="y"?[x0-t/2,p,t,q-p]:[p,y0-t/2,q-p,t];
+      mk({x0:bx[0],y0:bx[1],x1:bx[0]+bx[2],y1:bx[1]+bx[3],z0:0,z1:PH}, I=>{ I.box(bx[0],bx[1],0,bx[2],bx[3],PH,T.wall); I.top(bx[0],bx[1],PH+0.001,bx[2],bx[3],"#b98a63"); }); });
+  });
+  const ST={floor:T.floor, trim:"#b98a63"};
+  if(F.stair){ const s=F.stair; mk({x0:s.x,y0:s.y,x1:s.x+s.w,y1:s.y+s.d,z0:0,z1:WALL_H}, I=>I.at(s.x,s.y,0,()=>STRUCT.STAIR(I,s.w,s.d,WALL_H,ST)), {"data-stair":"up"}); }
+  if(F.void){ const s=F.void; mk({x0:s.x,y0:s.y,x1:s.x+s.w,y1:s.y+s.d,z0:0,z1:0.95}, I=>I.at(s.x,s.y,0,()=>STRUCT.VOID(I,s.w,s.d,WALL_H,ST)), {"data-stair":"down"}); }
+  return out;
 }
 
 /* ---------- 가구 1개 그리기 ---------- */
@@ -296,14 +386,14 @@ function buildRoom(){
   const host=$("#room");
   host.innerHTML = `<svg id="roomSvg" viewBox="${VIEW.vb.map(n=>n.toFixed(0)).join(" ")}" preserveAspectRatio="xMidYMid meet">
     <defs><radialGradient id="warm" cx="35%" cy="45%" r="70%"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".55"/><stop offset="1" stop-color="#ffb35a" stop-opacity="0"/></radialGradient>${pixRoomDefs(VIEW.vb)}</defs>
-    <g id="world"><g id="stat"></g><g id="gridG"></g><g id="nodesG"></g><g id="pcTop"></g></g><g id="ghostG"></g><g id="fxG"></g></svg>`;
+    <g id="world"><g id="stat"></g><g id="gridG"></g><g id="nodesG"></g><g id="pcTop"></g></g><g id="labG"></g><g id="ghostG"></g><g id="fxG"></g></svg>`;
   VIEW.svg=$("#roomSvg"); VIEW.nodesG=$("#nodesG"); pxAttach($("#stat"), staticSVG(), {sw:0.7});
-  VIEW.nodes = S.placed.filter(p=>!GIX[p.id].rug).map(p=>{
+  VIEW.nodes = HERE().filter(p=>!GIX[p.id].rug).map(p=>{
     const g=document.createElementNS("http://www.w3.org/2000/svg","g");
     g.setAttribute("data-uid",p.uid); g.setAttribute("class","it"+(GIX[p.id].fixed?" fixed":"")); pxAttach(g, itemMarkup(p));
     return {...itemNode(p), el:g, uid:p.uid};
-  });
-  VIEW.pcG=document.createElementNS("http://www.w3.org/2000/svg","g"); VIEW.pcG.id="pcG";
+  }).concat(structNodes());
+  VIEW.pcG=document.createElementNS("http://www.w3.org/2000/svg","g"); VIEW.pcG.id="pcG"; if((S.pc.f||0)!==(VIEW.floor||0)) VIEW.pcG.style.display="none";
   VIEW.order=""; reorder(true); drawPc(0);
   applyRoomFx(); drawGrid();
 }
@@ -341,11 +431,13 @@ function drawPc(t){
 }
 function drawGrid(){
   const g=$("#gridG"); if(!g) return;
-  if(VIEW.mode!=="decorate"){ g.innerHTML=""; return; }
+  if(VIEW.mode!=="decorate"){ g.innerHTML=""; const lg=$("#labG"); if(lg) lg.innerHTML=""; return; }
   const {W,D}=dims(); let s="";
   for(let x=0;x<=W+1e-6;x+=TILE){const a=P2S(x,0),b=P2S(x,D);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;}
   for(let y=0;y<=D+1e-6;y+=TILE){const a=P2S(0,y),b=P2S(W,y);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;}
+  let lab=""; floorDef().rooms.forEach(([n,x,y,w,d])=>{ const [px,py]=P2S(x+w/2,y+d/2); lab+=`<text x="${px.toFixed(0)}" y="${py.toFixed(0)}">${n}</text>`; });
   g.innerHTML=`<g stroke="rgba(120,80,50,.22)" stroke-width="1.2">${s}</g>`;
+  const lg=$("#labG"); if(lg) lg.innerHTML=`<g class="rlab" font-family="Do Hyeon" font-size="24" fill="rgba(110,70,45,.7)" text-anchor="middle" pointer-events="none">${lab}</g>`;
 }
 function applyRoomFx(){
   const c=comfort(), host=$("#room"), seized=S.dust.length;
@@ -365,7 +457,7 @@ const PCR=0.16, SPEED=2.1;
 let GRID=null;
 function rebuildGrid(){ GRID=gridBlocked(); }
 function tileFree(tx,ty){ const {NX,NY}=dims(); return tx>=0&&ty>=0&&tx<NX&&ty<NY&&!GRID[ty][tx]; }
-function canStand(x,y){ return [[-PCR,-PCR],[PCR,-PCR],[-PCR,PCR],[PCR,PCR]].every(([a,b])=>tileFree(Math.floor((x+a)/TILE),Math.floor((y+b)/TILE))); }
+function canStand(x,y){ return [[-PCR,-PCR],[PCR,-PCR],[-PCR,PCR],[PCR,PCR]].every(([a,b])=>tileFree(Math.floor((x+a)/TILE),Math.floor((y+b)/TILE))) && !edgeBlocked(x,y,PCR); }
 function unstick(){
   if(canStand(S.pc.x,S.pc.y)) return;
   const {NX,NY}=dims(); let best=null,bd=1e9;
@@ -378,20 +470,22 @@ function bfsPath(goals){ // goals: Set("x,y") → 가장 가까운 목표까지 
   while(q.length){
     const [x,y]=q.shift();
     if(goals.has(key(x,y))){ const out=[]; let k=key(x,y); while(k){const [a,b]=k.split(",").map(Number); out.unshift([(a+.5)*TILE,(b+.5)*TILE]); k=prev.get(k);} out.shift(); return out; }
-    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=x+dx, ny=y+dy, k=key(nx,ny); if(!prev.has(k)&&tileFree(nx,ny)){prev.set(k,key(x,y));q.push([nx,ny]);} }
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=x+dx, ny=y+dy, k=key(nx,ny); if(!prev.has(k)&&tileFree(nx,ny)&&!stepBlocked(x,y,dx,dy)){prev.set(k,key(x,y));q.push([nx,ny]);} }
   }
   return null;
 }
 function spotsFor(p){ // 가구 옆 빈 칸
   const s=new Set(), {NX,NY}=dims();
-  if(p==="door"){ DOOR.tiles.forEach(([x,y])=>s.add(x+","+y)); return s; }
+  if(p==="door"){ (DOOR_()?.tiles||[]).forEach(([x,y])=>s.add(x+","+y)); return s; }
+  if(p==="stair"){ const F=floorDef(); ((F.stair&&F.stair.up)||(F.void&&F.void.arrive)||[]).forEach(([x,y])=>s.add(x+","+y)); return s; }
   const G=GIX[p.id];
   if(G.wall){ const d=giDims(p); const n0=Math.floor(p.a/TILE), n1=Math.ceil((p.a+d.w)/TILE)-1;
     for(let n=Math.max(0,n0-1);n<=n1+1;n++){ const [x,y]=p.wall==="b"?[n,0]:[0,n]; if(tileFree(x,y)) s.add(x+","+y); } return s; }
   const f=footprint(p);
   for(let x=f.x-1;x<=f.x+f.w;x++) for(let y=f.y-1;y<=f.y+f.h;y++){
     const inX=x>=f.x&&x<f.x+f.w, inY=y>=f.y&&y<f.y+f.h; if(inX&&inY) continue; if(!inX&&!inY) continue;
-    if(tileFree(x,y)) s.add(x+","+y);
+    const across = inY ? stepBlocked(x<f.x?x:x-1, y, 1, 0) : stepBlocked(x, y<f.y?y:y-1, 0, 1);
+    if(tileFree(x,y)&&!across) s.add(x+","+y);
   }
   return s;
 }
@@ -434,14 +528,14 @@ function seatOf(p){
   if(p.id==="BEANBAG") return {seat:[cx,cy+0.1,0.3]};
   return {seat:[cx+(p.rot%2?0.08:0),cy+(p.rot%2?0:0.08),0.38]};
 }
-function startAct(type, p){
+function startAct(type, p, label){
   closeMenu(); VIEW.path=null;
   const st=seatOf(p);
   VIEW.act={type, uid:p.uid, ...st};
   VIEW.pcPose = type==="nap" ? "lie" : "sit"; VIEW.pcFace="front";
   reorder(true); sfx.pop();
   const lab={nap:"낮잠 자는 중…",sit:"쉬는 중…",tv:"TV 보는 중…",game:"게임하는 중… (시간이 빨리 흘러요)"}[type];
-  showActBar(lab);
+  showActBar(label||lab);
 }
 function stopAct(){
   if(!VIEW.act) return;
@@ -452,7 +546,7 @@ function stopAct(){
 }
 function nearestRestSpot(kinds){
   let best=null,bd=1e9;
-  S.placed.forEach(p=>{ if(p.seize) return; const G=GIX[p.id]; if(!kinds.includes(G.cat)||!(G.act||[]).some(a=>a==="nap"||a==="sit")) return;
+  HERE().forEach(p=>{ if(p.seize) return; const G=GIX[p.id]; if(!kinds.includes(G.cat)||!(G.act||[]).some(a=>a==="nap"||a==="sit")) return;
     const b=itemBox(p), d=Math.hypot((b.x0+b.x1)/2-S.pc.x,(b.y0+b.y1)/2-S.pc.y); if(d<bd){bd=d;best=p;} });
   return best;
 }

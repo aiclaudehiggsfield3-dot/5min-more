@@ -413,6 +413,11 @@ body.fill #app{border-radius:0;box-shadow:none}
 /* 정식 주소 안내 (다른 주소에서 열었을 때만) */
 .hnote{font-size:12px;text-align:center;margin:0;padding:5px 10px;background:#fff3c4;border:2px solid #4a2f24;border-radius:4px;color:#4a2f24}
 .hnote a{color:#d9603a;font-weight:700}
+/* 2층집: 층 전환 */
+#floorSw{position:absolute;left:12px;top:62px;display:flex;gap:4px;z-index:4}
+#floorSw button{font-family:"dazelDS15";font-size:17px;padding:4px 12px;border:2.5px solid var(--line);border-radius:12px;background:var(--cream);color:var(--line);box-shadow:0 3px 0 #c79a72;cursor:pointer}
+#floorSw button.on{background:#ffd98a}
+#labG .rlab text{paint-order:stroke;stroke:rgba(255,250,240,.7);stroke-width:5px}
 
 </style>
 </head>
@@ -1891,6 +1896,23 @@ const GI = [
   {id:"TAPESTRY",name:"태피스트리",cat:"deco",price:8000,comfort:1,wall:1},
   {id:"CURTAIN",name:"커튼",cat:"deco",price:18000,comfort:2,wall:1,ww:1.5,hang:0.05},
   {id:"MIRROR",name:"전신 거울",cat:"deco",price:12000,comfort:0,tw:1,td:1,dw:0.5,dd:0.1},
+  // 욕실·현관 (타일 바닥 방에만 놓을 수 있음)
+  {id:"TOILET",name:"양변기",cat:"bath",price:40000,comfort:2,tw:1,td:2,dw:0.4,dd:0.7},
+  {id:"BASIN",name:"세면대",cat:"bath",price:35000,comfort:2,tw:2,td:1,dw:0.6,dd:0.45},
+  {id:"SHOWER",name:"샤워 부스",cat:"bath",price:60000,comfort:3,tw:2,td:2,dw:0.9,dd:0.9},
+  {id:"TUB",name:"욕조",cat:"bath",price:120000,comfort:12,tw:4,td:2,dw:1.7,dd:0.75,act:["bath"]},
+  {id:"TOWEL",name:"수건장",cat:"bath",price:20000,comfort:1,tw:1,td:1,dw:0.4,dd:0.3},
+  {id:"BMIRROR",name:"욕실 수납 거울장",cat:"bath",price:15000,comfort:1,wall:1},
+  {id:"SHOE",name:"신발장",cat:"bath",price:30000,comfort:1,tw:2,td:1,dw:1.0,dd:0.35},
+  {id:"BENCH",name:"현관 벤치",cat:"bath",price:25000,comfort:2,tw:2,td:1,dw:1.0,dd:0.4,act:["sit"]},
+  // 서재·드레스룸
+  {id:"BOOKW",name:"벽면 대형 책장",cat:"study",price:90000,comfort:4,tw:4,td:1,dw:1.6,dd:0.35},
+  {id:"CAB",name:"서류 수납장",cat:"study",price:15000,comfort:0,tw:1,td:1,dw:0.4,dd:0.5,surf:1},
+  {id:"OCHAIR",name:"사무용 의자",cat:"study",price:30000,comfort:3,tw:2,td:2,dw:0.6,dd:0.6,act:["sit"]},
+  {id:"VANITY",name:"화장대",cat:"study",price:45000,comfort:3,tw:2,td:1,dw:0.9,dd:0.45},
+  {id:"HANGER",name:"시스템 행거",cat:"study",price:50000,comfort:2,tw:3,td:1,dw:1.2,dd:0.5},
+  {id:"DISLAND",name:"드레스룸 아일랜드장",cat:"study",price:110000,comfort:5,tw:3,td:2,dw:1.2,dd:0.6,surf:1},
+  {id:"DSTOOL",name:"파우더 스툴",cat:"study",price:15000,comfort:1,tw:1,td:1,dw:0.45,dd:0.45,act:["sit"]},
   // 붙박이 (상점에 없음)
   {id:"SINK",name:"싱크대",cat:"fixed",fixed:1,tw:3,td:1,dw:1.5,dd:0.5,act:["dish","cooking"],noSpecial:1},
   {id:"WASHER",name:"세탁기",cat:"fixed",fixed:1,tw:1,td:1,dw:0.5,dd:0.5,h:0.85,act:["laundry"],noSpecial:1},
@@ -1899,7 +1921,7 @@ const GI = [
 const GIX = Object.fromEntries(GI.map(g=>[g.id,g]));
 const CATS = [
   ["bed","🛏️","침대"],["sofa","🛋️","소파·의자"],["desk","🗄️","책상·수납"],["appl","📺","가전"],
-  ["light","💡","조명"],["plant","🪴","식물"],["deco","🖼️","소품"],["surf","🧱","바닥·벽지"],["tpl","📋","탬플릿"],
+  ["light","💡","조명"],["plant","🪴","식물"],["deco","🖼️","소품"],["bath","🛁","욕실·현관"],["study","📚","서재·드레스"],["surf","🧱","집·바닥·벽지"],["tpl","📋","탬플릿"],
 ];
 // 스페셜 라인: 카탈로그 6컨셉 · 가격 배수 = 카탈로그 pMul, 안락도 ×1.4
 const LINES = [{code:"BSC",name:"기본",icon:"⬜",colors:BASIC.colors,mul:1,cmul:1}]
@@ -1981,7 +2003,9 @@ const CFG = {
   DAY_START: 7*60, DAY_END: 25*60, CLOSE: 22*60, COMMUTE: 30, MOM_AFTERNOON: 13*60,
   START_MONEY: 30000,
   LIVING: [[40,25000],[30,18000],[20,12000]],   // [나이 이상, 하루 생활비]
-  TWO_ROOM: {price:200000, lv:5, fee:8000},
+  EXPAND: { // 집 넓히기: 원룸 → 투룸 → 2층집 (관리비는 하루 생활비에 더해짐)
+    two:{price:200000, lv:5, fee:8000, note:"방 2개 · 욕실 · 주방"},
+    house:{price:800000, lv:8, fee:15000, note:"2층 · 안방 · 서재 · 드레스룸"} },
   REST_LINE: 30, TIRED: 70, NIGHT_RECOVER: 60,
   REST: {nap:30, sit:8, tv:15, game:10},       // REST_WIN 실제 초당 피로 회복량
   JOB_TIME_SCALE: 0.6,
@@ -2014,7 +2038,7 @@ const CHORES = {
 };
 const ACT_LABEL = {
   nap:"낮잠 자기", sleep:"오늘은 그만 자기", sit:"앉아서 쉬기", tv:"TV 보기", game:"게임하기", doll:"인형 눈 붙이기 (부업)",
-  dish:"설거지", cooking:"요리", laundry:"빨래 개기", plants:"화분 물주기", calendar:"달력 보기",
+  dish:"설거지", cooking:"요리", bath:"반신욕 하기", laundry:"빨래 개기", plants:"화분 물주기", calendar:"달력 보기",
 };
 
 let S = null;           // 전역 게임 상태
@@ -2028,12 +2052,12 @@ function newState(mode){
     house:"one", wp:"AUTO", fl:"AUTO", ownWp:["AUTO"], ownFl:["AUTO"],
     placed:[
       {uid:1,id:"SINK",line:"BSC",ci:0,x:0,y:0,rot:0},
-      {uid:2,id:"WASHER",line:"BSC",ci:0,x:3,y:0,rot:0},
+      {uid:2,id:"WASHER",line:"BSC",ci:0,x:11,y:8,rot:0},
       {uid:3,id:"CAL",line:"BSC",ci:0,wall:"b",a:3.5,rot:0},
       {uid:4,id:"MATTRESS",line:"BSC",ci:0,x:0,y:3,rot:0},
       {uid:5,id:"DESK",line:"BSC",ci:0,x:5,y:0,rot:0},
     ], uidN:6,
-    pc:{x:2.25,y:2.25},
+    pc:{x:2.25,y:2.25,f:0}, layoutV:2,
     materials:CFG.DOLL.sets, choresDone:{},
     today:{outside:0,rest:0,idle:0,decorate:0,earned:0,spent:0},
     history:[], templatesDone:[], tplStart:{godsaeng:{day:1,age:20}},
@@ -2061,7 +2085,7 @@ const season = () => SEASONS[(S.day-1)%4];
 const HOME_URL = "https://aiclaudehiggsfield3-dot.github.io/5min-more/";
 // HTML 파일로 직접 연 경우(file:)·localhost·정식 주소에서는 안내 없이 그대로 쓴다. 다른 웹 주소(claude.ai 링크 등)에서만 안내
 const atHome = () => { try{ return location.protocol==="file:" || !location.hostname || location.hostname==="aiclaudehiggsfield3-dot.github.io" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }catch(e){ return true; } };
-const livingCost = (age=S.age) => CFG.LIVING.find(([a])=>age>=a)[1] + (S.house==="two"?CFG.TWO_ROOM.fee:0);
+const livingCost = (age=S.age) => CFG.LIVING.find(([a])=>age>=a)[1] + (CFG.EXPAND[S.house]?.fee||0);
 const dayTotal = t => t.outside + t.rest + t.idle;
 
 /* ---- 레벨 · 능력치 ---- */
@@ -2145,10 +2169,70 @@ function momAfternoon(){
 /* =========================================================
    g_view.js — 집 화면: 렌더링 · 캐릭터 · 이동(A*) · 상호작용 · 꾸미기 배치
    ========================================================= */
-const ROOMDIM = {one:{NX:10,NY:8}, two:{NX:16,NY:10}};
-const DOOR = {x0:4.08, x1:4.92, tiles:[[8,0],[9,0]]};
-const WINDOWS = () => [["l",1.0,2.3],["b",0.25,1.25]].concat(S.house==="two"?[["b",5.6,7.0]]:[]);
-const dims = () => { const r=ROOMDIM[S.house]; return {NX:r.NX, NY:r.NY, W:r.NX*TILE, D:r.NY*TILE}; };
+/* 집 설계: furniture_catalog(원룸 · 투룸 · 2층 주택)를 게임용으로 옮김
+   방: [이름, x, y, w, d, 타일바닥?] (m) · 칸막이: [x0,y0,x1,y1,[[문 시작,끝],...]] · 창: [벽, 시작, 끝]
+   door: 현관문(뒤 벽) · stair: 1층 계단(올라가는 칸 up) · void: 2층 계단 구멍(도착 칸 arrive) */
+const HOUSES = {
+  one:{name:"원룸", floors:[{W:6,D:5,
+    rooms:[["원룸",0,0,4.5,5],["현관",4.5,0,1.5,3,1],["욕실",4.5,3,1.5,2,1]],
+    walls:[[4.5,0,4.5,5,[[1.5,2.5]]],[4.5,3,6,3,[[5.0,6.0]]]],
+    windows:[["l",1.0,2.3],["b",0.25,1.25]],
+    door:{x0:4.7,x1:5.5,tiles:[[9,0],[10,0]]},
+    fixed:{SINK:{x:0,y:0},WASHER:{x:11,y:8},CAL:{wall:"b",a:3.5}}}]},
+  two:{name:"투룸", floors:[{W:10,D:6,
+    rooms:[["침실",0,0,3.5,3],["작은방",0,3,3.5,3],["거실",3.5,0,5,4],["현관",8.5,0,1.5,4,1],["욕실",3.5,4,2.5,2,1],["주방",6,4,4,2,1]],
+    walls:[[3.5,0,3.5,6,[[1.0,2.0],[3.0,4.0]]],[0,3,3.5,3,[]],[3.5,4,10,4,[[4.5,5.5],[6.0,7.0]]],[8.5,0,8.5,4,[[1.5,2.5]]],[6,4,6,6,[]]],
+    windows:[["b",0.9,2.6],["b",4.5,6.5],["l",4.3,5.5]],
+    door:{x0:8.7,x1:9.5,tiles:[[17,0],[18,0]]},
+    fixed:{SINK:{x:15,y:8},WASHER:{x:11,y:8},CAL:{wall:"b",a:7.6}}}]},
+  house:{name:"2층집", floors:[{W:10,D:7, name:"1층",
+    rooms:[["현관",0,0,2.5,2,1],["욕실",0,2,2.5,2.5,1],["거실",2.5,0,7.5,4.5],["게스트룸",0,4.5,4,2.5],["주방·다이닝",4,4.5,6,2.5,1]],
+    walls:[[2.5,0,2.5,4.5,[[0.5,1.5]]],[0,2,2.5,2,[[0.5,1.5]]],[0,4.5,10,4.5,[[3.0,4.0],[7.0,8.5]]],[4,4.5,4,7,[]]],
+    windows:[["b",3.5,5.5],["b",6.5,8.0],["l",5.0,6.3]],
+    door:{x0:0.6,x1:1.4,tiles:[[1,0],[2,0]]},
+    stair:{x:9,y:0,w:1,d:3.5,up:[[18,7],[19,7]]},
+    fixed:{SINK:{x:10,y:9},WASHER:{x:4,y:4},CAL:{wall:"b",a:6.0}}},
+   {W:10,D:7, name:"2층",
+    rooms:[["안방",0,0,7.5,3.5],["계단홀",7.5,0,2.5,7],["서재",0,3.5,4,3.5],["드레스룸",4,3.5,3.5,3.5]],
+    walls:[[7.5,0,7.5,7,[[1.5,2.5],[5.0,6.0]]],[0,3.5,7.5,3.5,[[2.5,3.5]]],[4,3.5,4,7,[]]],
+    windows:[["b",2.0,4.0],["l",0.7,2.3],["l",4.5,6.0]],
+    void:{x:9,y:0,w:1,d:3.5,arrive:[[18,7],[19,7]]}}]},
+};
+const HOUSE_ORDER = ["one","two","house"];
+const fOf = p => p.f||0;
+const floorDef = () => HOUSES[S.house].floors[Math.min(VIEW.floor||0, HOUSES[S.house].floors.length-1)];
+const HERE = () => S.placed.filter(p=>fOf(p)===(VIEW.floor||0));
+const DOOR_ = () => floorDef().door||null;
+const WINDOWS = () => floorDef().windows;
+const dims = () => { const F=floorDef(); return {NX:Math.round(F.W/TILE), NY:Math.round(F.D/TILE), W:F.W, D:F.D}; };
+// 칸막이 · 계단 → 막힌 칸 경계(EDGE), 비워둘 칸(KEEP), 구조물 칸(STRUCTB)
+const _structCache = {};
+function structOf(){
+  const k=S.house+":"+(VIEW.floor||0); if(_structCache[k]) return _structCache[k];
+  const F=floorDef(), v=new Set(), h=new Set(), keep=new Set(), blk=[];
+  const inGap=(c,g)=>g.some(([a,b])=>c>a&&c<b);
+  F.walls.forEach(([x0,y0,x1,y1,g])=>{
+    if(x0===x1){ const X=Math.round(x0/TILE); for(let t=Math.round(y0/TILE);t<Math.round(y1/TILE);t++){ const c=(t+.5)*TILE; if(inGap(c,g)){keep.add((X-1)+","+t);keep.add(X+","+t);} else v.add(X+","+t); } }
+    else { const Y=Math.round(y0/TILE); for(let t=Math.round(x0/TILE);t<Math.round(x1/TILE);t++){ const c=(t+.5)*TILE; if(inGap(c,g)){keep.add(t+","+(Y-1));keep.add(t+","+Y);} else h.add(t+","+Y); } }
+  });
+  (F.door?.tiles||[]).forEach(([x,y])=>keep.add(x+","+y));
+  const st=F.stair||F.void; if(st){ blk.push({x:Math.round(st.x/TILE),y:Math.round(st.y/TILE),w:Math.round(st.w/TILE),h:Math.round(st.d/TILE)}); (st.up||st.arrive).forEach(([x,y])=>keep.add(x+","+y)); }
+  return _structCache[k]={v,h,keep,blk};
+}
+function crossesWall(f){ const E=structOf();
+  for(let X=f.x+1;X<f.x+f.w;X++) for(let y=f.y;y<f.y+f.h;y++) if(E.v.has(X+","+y)) return true;
+  for(let Y=f.y+1;Y<f.y+f.h;Y++) for(let x=f.x;x<f.x+f.w;x++) if(E.h.has(x+","+Y)) return true;
+  return false; }
+function roomAt(f){ const cx=(f.x+f.w/2)*TILE, cy=(f.y+f.h/2)*TILE; const r=floorDef().rooms.find(([n,x,y,w,d])=>cx>=x&&cx<=x+w&&cy>=y&&cy<=y+d); return r?r[0]:""; }
+function inTileRoom(f){ return floorDef().rooms.some(([n,x,y,w,d,t])=>t && f.x*TILE>=x-1e-6 && f.y*TILE>=y-1e-6 && (f.x+f.w)*TILE<=x+w+1e-6 && (f.y+f.h)*TILE<=y+d+1e-6); }
+function edgeBlocked(x,y,r){ const E=structOf(), T=TILE;
+  const tx0=Math.floor((x-r)/T), tx1=Math.floor((x+r)/T), ty0=Math.floor((y-r)/T), ty1=Math.floor((y+r)/T);
+  if(tx0!==tx1) for(let t=ty0;t<=ty1;t++) if(E.v.has(tx1+","+t)) return true;
+  if(ty0!==ty1) for(let t=tx0;t<=tx1;t++) if(E.h.has(t+","+ty1)) return true;
+  return false; }
+// 한 칸 이동이 칸막이에 막히는지 (BFS용)
+function stepBlocked(x,y,dx,dy){ const E=structOf();
+  if(dx) return E.v.has((dx>0?x+1:x)+","+y); return E.h.has(x+","+(dy>0?y+1:y)); }
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 
@@ -2164,12 +2248,13 @@ const ovl = (a,b) => a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.h && b.y<a.y+a.h;
 const inside = (a,b) => a.x>=b.x && a.y>=b.y && a.x+a.w<=b.x+b.w && a.y+a.h<=b.y+b.h;
 // 무드등 같은 탁상 소품: 책상·협탁 등(surf) 위에 겹치면 그 위에 올라간다
 function hostOf(p){ if(!GIX[p.id].top||GIX[p.id].wall) return null; const f=footprint(p);
-  return S.placed.find(q=>q.uid!==p.uid && GIX[q.id].surf && inside(f,footprint(q)))||null; }
+  return HERE().find(q=>q.uid!==p.uid && GIX[q.id].surf && inside(f,footprint(q)))||null; }
 function baseZ(p){ const h=hostOf(p); return h?heightOf(h):0; }
 function gridBlocked(ignoreUid){
   const {NX,NY}=dims(), g=[...Array(NY)].map(()=>Array(NX).fill(0));
-  S.placed.forEach(p=>{ const G=GIX[p.id]; if(G.wall||G.rug||p.uid===ignoreUid) return;
+  HERE().forEach(p=>{ const G=GIX[p.id]; if(G.wall||G.rug||p.uid===ignoreUid) return;
     const f=footprint(p); for(let y=f.y;y<f.y+f.h;y++) for(let x=f.x;x<f.x+f.w;x++) if(g[y]&&g[y][x]!==undefined) g[y][x]=1; });
+  structOf().blk.forEach(f=>{ for(let y=f.y;y<f.y+f.h;y++) for(let x=f.x;x<f.x+f.w;x++) if(g[y]&&g[y][x]!==undefined) g[y][x]=1; });
   return g;
 }
 function canPlace(p, ignoreUid){
@@ -2177,16 +2262,19 @@ function canPlace(p, ignoreUid){
   if(G.wall){
     const d=giDims(p), L=p.wall==="b"?W:D;
     if(p.a<0||p.a+d.w>L+1e-6) return false;
-    if(p.wall==="b" && p.a<DOOR.x1 && p.a+d.w>DOOR.x0-0.02) return false;
+    const DR=DOOR_(); if(DR && p.wall==="b" && p.a<DR.x1 && p.a+d.w>DR.x0-0.02) return false;
     if(p.id!=="CURTAIN" && d.z+d.h>0.95 && d.z<2.05 && WINDOWS().some(([w,a0,a1])=>w===p.wall && p.a<a1+0.03 && p.a+d.w>a0-0.03)) return false;
-    return !S.placed.some(q=>q.uid!==ignoreUid && GIX[q.id].wall && q.wall===p.wall && p.a<q.a+giDims(q).w-1e-6 && q.a<p.a+d.w-1e-6);
+    return !HERE().some(q=>q.uid!==ignoreUid && GIX[q.id].wall && q.wall===p.wall && p.a<q.a+giDims(q).w-1e-6 && q.a<p.a+d.w-1e-6);
   }
   const f=footprint(p); if(f.x<0||f.y<0||f.x+f.w>NX||f.y+f.h>NY) return false;
-  if(G.rug) return !S.placed.some(q=>q.uid!==ignoreUid && GIX[q.id].rug && ovl(f,footprint(q)));
-  if(DOOR.tiles.some(([x,y])=>ovl(f,{x,y,w:1,h:1}))) return false;
+  if(crossesWall(f)) return false;
+  if(G.cat==="bath" && !inTileRoom(f)) return false;
+  if(G.rug) return !HERE().some(q=>q.uid!==ignoreUid && GIX[q.id].rug && ovl(f,footprint(q)));
+  const E=structOf(); if([...E.keep].some(k=>{const [x,y]=k.split(",").map(Number); return ovl(f,{x,y,w:1,h:1});})) return false;
+  if(E.blk.some(b=>ovl(f,b))) return false;
   const pt={x:Math.floor(S.pc.x/TILE), y:Math.floor(S.pc.y/TILE), w:1, h:1};
-  if(VIEW.mode!=="decorate" && ovl(f,pt)) return false;
-  const others=S.placed.filter(q=>q.uid!==ignoreUid && q.uid!==p.uid && !GIX[q.id].wall && !GIX[q.id].rug && ovl(f,footprint(q)));
+  if(VIEW.mode!=="decorate" && !VIEW.fitting && ovl(f,pt)) return false;
+  const others=HERE().filter(q=>q.uid!==ignoreUid && q.uid!==p.uid && !GIX[q.id].wall && !GIX[q.id].rug && ovl(f,footprint(q)));
   if(G.top) return !others.length || !!(others.length===1 && GIX[others[0].id].surf && inside(f,footprint(others[0])));
   return !others.some(q=>!(G.surf && GIX[q.id].top));
 }
@@ -2215,11 +2303,17 @@ function windowScene(I,P,a,b){
   I.line(P(a-0.28,2.18),P(b+0.28,2.18),"#a8795a",5);
 }
 function staticSVG(){
-  const {W,D}=dims(), T=surfTheme(), I=new Iso(), H=WALL_H;
+  const {W,D}=dims(), F=floorDef(), T=surfTheme(), I=new Iso(), H=WALL_H, fl=VIEW.floor||0;
   I.box(-0.14,-0.14,-0.2,W+0.14,D+0.14,0.2,"#d9bfa0");
-  I.top(0,0,0.001,W,D,T.floor); if(T.fl.pat==="plank") pixFloor(I,T.floor,W,D); else if(T.fl.pat) floorPat(I,T.fl,0,0,W,D);
+  // 방마다 바닥: 욕실·현관·주방은 타일, 나머지는 산 바닥재
+  F.rooms.forEach(([n,x,y,w,d,t])=>{
+    if(t){ const col=n==="현관"?"#e6dccb":n==="욕실"?"#dcebee":"#eee6da"; I.top(x,y,0.001,w,d,col);
+      for(let a=x+0.25;a<x+w-0.05;a+=0.25) I.line([a,y,0.002],[a,y+d,0.002],shade(col,-0.12),1.6);
+      for(let c=y+0.25;c<y+d-0.05;c+=0.25) I.line([x,c,0.002],[x+w,c,0.002],shade(col,-0.12),1.6); }
+    else { I.top(x,y,0.001,w,d,T.floor); if(T.fl.pat==="plank") I.at(x,y,0,()=>pixFloor(I,T.floor,w,d)); else if(T.fl.pat) floorPat(I,T.fl,x,y,w,d); }
+  });
   // 먼지 자국 (압류된 자리)
-  S.dust.forEach(d=>I.flat([[d.x+0.05,d.y+0.05,0.003],[d.x+d.w-0.05,d.y+0.05,0.003],[d.x+d.w-0.05,d.y+d.h-0.05,0.003],[d.x+0.05,d.y+d.h-0.05,0.003]],"#8d8378",0.28));
+  S.dust.filter(d=>(d.f||0)===fl).forEach(d=>I.flat([[d.x+0.05,d.y+0.05,0.003],[d.x+d.w-0.05,d.y+0.05,0.003],[d.x+d.w-0.05,d.y+d.h-0.05,0.003],[d.x+0.05,d.y+d.h-0.05,0.003]],"#8d8378",0.28));
   // 벽 2면
   I.box(-0.14,-0.14,0,0.14,D+0.14,H,T.wallL);
   I.box(0,-0.14,0,W,0.14,H,T.wall);
@@ -2229,23 +2323,43 @@ function staticSVG(){
   I.line(onL(0,0.07),onL(D,0.07),"#c79a72",4); I.line(onB(0,0.07),onB(W,0.07),"#c79a72",4);
   I.line(onL(0,H),onL(D,H),"#b98a63",3); I.line(onB(0,H),onB(W,H),"#b98a63",3);
   WINDOWS().forEach(([w,a0,a1])=>windowScene(I,w==="l"?onL:onB,a0,a1));
-  // 현관문
-  const P=onB, a=DOOR.x0, b=DOOR.x1;
-  I.poly([P(a-0.06,0),P(b+0.06,0),P(b+0.06,2.12),P(a-0.06,2.12)],"#b98a63");
-  I.poly([P(a,0),P(b,0),P(b,2.05),P(a,2.05)],"#e9b27f");
-  I.poly([P(a+0.1,1.15),P(b-0.1,1.15),P(b-0.1,1.9),P(a+0.1,1.9)],"#f3c99c");
-  I.poly([P(a+0.1,0.2),P(b-0.1,0.2),P(b-0.1,1.0),P(a+0.1,1.0)],"#f3c99c");
-  { const q=P(b-0.13,1.05); I.ball(q[0],q[1],q[2],0.035,"#ffd36b"); }
-  I.flat([[a,0.02,0.002],[b,0.02,0.002],[b,0.45,0.002],[a,0.45,0.002]],"#c9785a",0.85);
+  // 현관문 (1층만)
+  const DR=DOOR_(), P=onB; let a=0,b=0;
+  if(DR){ a=DR.x0; b=DR.x1;
+    I.poly([P(a-0.06,0),P(b+0.06,0),P(b+0.06,2.12),P(a-0.06,2.12)],"#b98a63");
+    I.poly([P(a,0),P(b,0),P(b,2.05),P(a,2.05)],"#e9b27f");
+    I.poly([P(a+0.1,1.15),P(b-0.1,1.15),P(b-0.1,1.9),P(a+0.1,1.9)],"#f3c99c");
+    I.poly([P(a+0.1,0.2),P(b-0.1,0.2),P(b-0.1,1.0),P(a+0.1,1.0)],"#f3c99c");
+    { const q=P(b-0.13,1.05); I.ball(q[0],q[1],q[2],0.035,"#ffd36b"); }
+    I.flat([[a,0.02,0.002],[b,0.02,0.002],[b,0.45,0.002],[a,0.45,0.002]],"#c9785a",0.85); }
   let svg=psSVG(I.ps,{sw:1.6});
   // 러그는 바닥 레이어에
-  S.placed.filter(p=>GIX[p.id].rug).forEach(p=>{ svg+=`<g data-uid="${p.uid}" class="it">${itemMarkup(p)}</g>`; });
+  HERE().filter(p=>GIX[p.id].rug).forEach(p=>{ svg+=`<g data-uid="${p.uid}" class="it">${itemMarkup(p)}</g>`; });
   // 문 클릭 영역 · 우편
-  const dq=[P(a,0),P(b,0),P(b,2.05),P(a,2.05)].map(t=>P2S(...t).map(n=>n.toFixed(1)).join(",")).join(" ");
-  svg+=`<polygon class="doorhit" data-door="1" points="${dq}" fill="transparent"/>`;
-  S.mail.forEach((m,i)=>{ const [sx,sy]=P2S(4.2+i*0.18,0.32,0.01);
-    svg+=`<g data-door="1" class="mail" transform="translate(${sx.toFixed(1)},${sy.toFixed(1)}) rotate(${-8+i*9})"><rect x="-17" y="-11" width="34" height="22" rx="3" fill="${m.red?"#f0645a":"#fffaf0"}" stroke="#8a5a3c" stroke-width="2"/><path d="M-17 -11 L0 3 L17 -11" fill="none" stroke="#8a5a3c" stroke-width="2"/></g>`; });
+  if(DR){
+    const dq=[P(a,0),P(b,0),P(b,2.05),P(a,2.05)].map(t=>P2S(...t).map(n=>n.toFixed(1)).join(",")).join(" ");
+    svg+=`<polygon class="doorhit" data-door="1" points="${dq}" fill="transparent"/>`;
+    S.mail.forEach((m,i)=>{ const [sx,sy]=P2S(a+0.12+i*0.18,0.32,0.01);
+      svg+=MAIL_SVG(sx,sy,i,m); });
+  }
   return svg;
+}
+// 칸막이 · 계단: 가구와 함께 깊이 정렬되는 구조물
+const MAIL_SVG=(sx,sy,i,m)=>`<g data-door="1" class="mail" transform="translate(${sx.toFixed(1)},${sy.toFixed(1)}) rotate(${-8+i*9})"><rect x="-17" y="-11" width="34" height="22" rx="3" fill="${m.red?"#f0645a":"#fffaf0"}" stroke="#8a5a3c" stroke-width="2"/><path d="M-17 -11 L0 3 L17 -11" fill="none" stroke="#8a5a3c" stroke-width="2"/></g>`;
+function structNodes(){
+  const F=floorDef(), T=surfTheme(), out=[], PH=0.42, t=0.1, NS="http://www.w3.org/2000/svg";
+  const mk=(box,draw,attr)=>{ const I=new Iso(); draw(I); const g=document.createElementNS(NS,"g"); g.setAttribute("class","it wallp");
+    if(attr) for(const k in attr) g.setAttribute(k,attr[k]); pxAttach(g, psSVG(I.ps,{sw:1.6})); out.push({...box,el:g,uid:"w"+out.length}); };
+  F.walls.forEach(([x0,y0,x1,y1,gaps])=>{
+    const along=x0===x1?"y":"x", a0=along==="y"?y0:x0, a1=along==="y"?y1:x1, segs=[]; let s=a0;
+    gaps.slice().sort((p,q)=>p[0]-q[0]).forEach(([g0,g1])=>{ if(g0>s) segs.push([s,g0]); s=g1; }); if(s<a1) segs.push([s,a1]);
+    segs.forEach(([p,q])=>{ const bx=along==="y"?[x0-t/2,p,t,q-p]:[p,y0-t/2,q-p,t];
+      mk({x0:bx[0],y0:bx[1],x1:bx[0]+bx[2],y1:bx[1]+bx[3],z0:0,z1:PH}, I=>{ I.box(bx[0],bx[1],0,bx[2],bx[3],PH,T.wall); I.top(bx[0],bx[1],PH+0.001,bx[2],bx[3],"#b98a63"); }); });
+  });
+  const ST={floor:T.floor, trim:"#b98a63"};
+  if(F.stair){ const s=F.stair; mk({x0:s.x,y0:s.y,x1:s.x+s.w,y1:s.y+s.d,z0:0,z1:WALL_H}, I=>I.at(s.x,s.y,0,()=>STRUCT.STAIR(I,s.w,s.d,WALL_H,ST)), {"data-stair":"up"}); }
+  if(F.void){ const s=F.void; mk({x0:s.x,y0:s.y,x1:s.x+s.w,y1:s.y+s.d,z0:0,z1:0.95}, I=>I.at(s.x,s.y,0,()=>STRUCT.VOID(I,s.w,s.d,WALL_H,ST)), {"data-stair":"down"}); }
+  return out;
 }
 
 /* ---------- 가구 1개 그리기 ---------- */
@@ -2440,14 +2554,14 @@ function buildRoom(){
   const host=$("#room");
   host.innerHTML = `<svg id="roomSvg" viewBox="${VIEW.vb.map(n=>n.toFixed(0)).join(" ")}" preserveAspectRatio="xMidYMid meet">
     <defs><radialGradient id="warm" cx="35%" cy="45%" r="70%"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".55"/><stop offset="1" stop-color="#ffb35a" stop-opacity="0"/></radialGradient>${pixRoomDefs(VIEW.vb)}</defs>
-    <g id="world"><g id="stat"></g><g id="gridG"></g><g id="nodesG"></g><g id="pcTop"></g></g><g id="ghostG"></g><g id="fxG"></g></svg>`;
+    <g id="world"><g id="stat"></g><g id="gridG"></g><g id="nodesG"></g><g id="pcTop"></g></g><g id="labG"></g><g id="ghostG"></g><g id="fxG"></g></svg>`;
   VIEW.svg=$("#roomSvg"); VIEW.nodesG=$("#nodesG"); pxAttach($("#stat"), staticSVG(), {sw:0.7});
-  VIEW.nodes = S.placed.filter(p=>!GIX[p.id].rug).map(p=>{
+  VIEW.nodes = HERE().filter(p=>!GIX[p.id].rug).map(p=>{
     const g=document.createElementNS("http://www.w3.org/2000/svg","g");
     g.setAttribute("data-uid",p.uid); g.setAttribute("class","it"+(GIX[p.id].fixed?" fixed":"")); pxAttach(g, itemMarkup(p));
     return {...itemNode(p), el:g, uid:p.uid};
-  });
-  VIEW.pcG=document.createElementNS("http://www.w3.org/2000/svg","g"); VIEW.pcG.id="pcG";
+  }).concat(structNodes());
+  VIEW.pcG=document.createElementNS("http://www.w3.org/2000/svg","g"); VIEW.pcG.id="pcG"; if((S.pc.f||0)!==(VIEW.floor||0)) VIEW.pcG.style.display="none";
   VIEW.order=""; reorder(true); drawPc(0);
   applyRoomFx(); drawGrid();
 }
@@ -2485,11 +2599,13 @@ function drawPc(t){
 }
 function drawGrid(){
   const g=$("#gridG"); if(!g) return;
-  if(VIEW.mode!=="decorate"){ g.innerHTML=""; return; }
+  if(VIEW.mode!=="decorate"){ g.innerHTML=""; const lg=$("#labG"); if(lg) lg.innerHTML=""; return; }
   const {W,D}=dims(); let s="";
   for(let x=0;x<=W+1e-6;x+=TILE){const a=P2S(x,0),b=P2S(x,D);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;}
   for(let y=0;y<=D+1e-6;y+=TILE){const a=P2S(0,y),b=P2S(W,y);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;}
+  let lab=""; floorDef().rooms.forEach(([n,x,y,w,d])=>{ const [px,py]=P2S(x+w/2,y+d/2); lab+=`<text x="${px.toFixed(0)}" y="${py.toFixed(0)}">${n}</text>`; });
   g.innerHTML=`<g stroke="rgba(120,80,50,.22)" stroke-width="1.2">${s}</g>`;
+  const lg=$("#labG"); if(lg) lg.innerHTML=`<g class="rlab" font-family="dazelDS15" font-size="24" fill="rgba(110,70,45,.7)" text-anchor="middle" pointer-events="none">${lab}</g>`;
 }
 function applyRoomFx(){
   const c=comfort(), host=$("#room"), seized=S.dust.length;
@@ -2509,7 +2625,7 @@ const PCR=0.16, SPEED=2.1;
 let GRID=null;
 function rebuildGrid(){ GRID=gridBlocked(); }
 function tileFree(tx,ty){ const {NX,NY}=dims(); return tx>=0&&ty>=0&&tx<NX&&ty<NY&&!GRID[ty][tx]; }
-function canStand(x,y){ return [[-PCR,-PCR],[PCR,-PCR],[-PCR,PCR],[PCR,PCR]].every(([a,b])=>tileFree(Math.floor((x+a)/TILE),Math.floor((y+b)/TILE))); }
+function canStand(x,y){ return [[-PCR,-PCR],[PCR,-PCR],[-PCR,PCR],[PCR,PCR]].every(([a,b])=>tileFree(Math.floor((x+a)/TILE),Math.floor((y+b)/TILE))) && !edgeBlocked(x,y,PCR); }
 function unstick(){
   if(canStand(S.pc.x,S.pc.y)) return;
   const {NX,NY}=dims(); let best=null,bd=1e9;
@@ -2522,20 +2638,22 @@ function bfsPath(goals){ // goals: Set("x,y") → 가장 가까운 목표까지 
   while(q.length){
     const [x,y]=q.shift();
     if(goals.has(key(x,y))){ const out=[]; let k=key(x,y); while(k){const [a,b]=k.split(",").map(Number); out.unshift([(a+.5)*TILE,(b+.5)*TILE]); k=prev.get(k);} out.shift(); return out; }
-    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=x+dx, ny=y+dy, k=key(nx,ny); if(!prev.has(k)&&tileFree(nx,ny)){prev.set(k,key(x,y));q.push([nx,ny]);} }
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=x+dx, ny=y+dy, k=key(nx,ny); if(!prev.has(k)&&tileFree(nx,ny)&&!stepBlocked(x,y,dx,dy)){prev.set(k,key(x,y));q.push([nx,ny]);} }
   }
   return null;
 }
 function spotsFor(p){ // 가구 옆 빈 칸
   const s=new Set(), {NX,NY}=dims();
-  if(p==="door"){ DOOR.tiles.forEach(([x,y])=>s.add(x+","+y)); return s; }
+  if(p==="door"){ (DOOR_()?.tiles||[]).forEach(([x,y])=>s.add(x+","+y)); return s; }
+  if(p==="stair"){ const F=floorDef(); ((F.stair&&F.stair.up)||(F.void&&F.void.arrive)||[]).forEach(([x,y])=>s.add(x+","+y)); return s; }
   const G=GIX[p.id];
   if(G.wall){ const d=giDims(p); const n0=Math.floor(p.a/TILE), n1=Math.ceil((p.a+d.w)/TILE)-1;
     for(let n=Math.max(0,n0-1);n<=n1+1;n++){ const [x,y]=p.wall==="b"?[n,0]:[0,n]; if(tileFree(x,y)) s.add(x+","+y); } return s; }
   const f=footprint(p);
   for(let x=f.x-1;x<=f.x+f.w;x++) for(let y=f.y-1;y<=f.y+f.h;y++){
     const inX=x>=f.x&&x<f.x+f.w, inY=y>=f.y&&y<f.y+f.h; if(inX&&inY) continue; if(!inX&&!inY) continue;
-    if(tileFree(x,y)) s.add(x+","+y);
+    const across = inY ? stepBlocked(x<f.x?x:x-1, y, 1, 0) : stepBlocked(x, y<f.y?y:y-1, 0, 1);
+    if(tileFree(x,y)&&!across) s.add(x+","+y);
   }
   return s;
 }
@@ -2578,14 +2696,14 @@ function seatOf(p){
   if(p.id==="BEANBAG") return {seat:[cx,cy+0.1,0.3]};
   return {seat:[cx+(p.rot%2?0.08:0),cy+(p.rot%2?0:0.08),0.38]};
 }
-function startAct(type, p){
+function startAct(type, p, label){
   closeMenu(); VIEW.path=null;
   const st=seatOf(p);
   VIEW.act={type, uid:p.uid, ...st};
   VIEW.pcPose = type==="nap" ? "lie" : "sit"; VIEW.pcFace="front";
   reorder(true); sfx.pop();
   const lab={nap:"낮잠 자는 중…",sit:"쉬는 중…",tv:"TV 보는 중…",game:"게임하는 중… (시간이 빨리 흘러요)"}[type];
-  showActBar(lab);
+  showActBar(label||lab);
 }
 function stopAct(){
   if(!VIEW.act) return;
@@ -2596,7 +2714,7 @@ function stopAct(){
 }
 function nearestRestSpot(kinds){
   let best=null,bd=1e9;
-  S.placed.forEach(p=>{ if(p.seize) return; const G=GIX[p.id]; if(!kinds.includes(G.cat)||!(G.act||[]).some(a=>a==="nap"||a==="sit")) return;
+  HERE().forEach(p=>{ if(p.seize) return; const G=GIX[p.id]; if(!kinds.includes(G.cat)||!(G.act||[]).some(a=>a==="nap"||a==="sit")) return;
     const b=itemBox(p), d=Math.hypot((b.x0+b.x1)/2-S.pc.x,(b.y0+b.y1)/2-S.pc.y); if(d<bd){bd=d;best=p;} });
   return best;
 }
@@ -2747,6 +2865,7 @@ function doAct(a,p){
   closeMenu(); VIEW.idle=0;
   if(a==="nap") return startAct("nap",p);
   if(a==="sit") return startAct("sit",p);
+  if(a==="bath") return startAct("sit",p,"반신욕 하는 중… 🛁");
   if(a==="game") return startAct("game",p);
   if(a==="tv"){ const s=p.id==="TVSET"?nearestRestSpot(["sofa"]):p; if(!s) return; return walkTo(spotsFor(s),()=>startAct("tv",s)); }
   if(a==="sleep") return sleepEarly();
@@ -2755,7 +2874,7 @@ function doAct(a,p){
   if(CHORES[a]) return startMinigame(a,"home");
 }
 function openDoorMenu(){
-  const [sx,sy]=P2S((DOOR.x0+DOOR.x1)/2,0,2.2);
+  const [sx,sy]=P2S((DOOR_().x0+DOOR_().x1)/2,0,2.2);
   const closed=S.clock>=CFG.CLOSE;
   const el=menuAt(sx,sy,`<h4>현관</h4>
     ${S.mail.length?`<button data-mail><b>📮 우편 ${S.mail.length}통</b><small>${S.mail.some(m=>m.red)?"빨간 봉투가 있어요":"읽어보기"}</small></button>`:""}
@@ -2820,6 +2939,7 @@ function roomClick(e){
   userInput();
   const door=e.target.closest("[data-door]"), it=e.target.closest("[data-uid]");
   if(door) return walkTo(spotsFor("door"),()=>{VIEW.pcFace="back";openDoorMenu();});
+  const st=e.target.closest("[data-stair]"); if(st) return useStair();
   if(it){ const p=S.placed.find(q=>q.uid==it.dataset.uid); if(p) return walkTo(spotsFor(p),()=>{faceTo(p);openItemMenu(p);}); }
   const [sx,sy]=clientToSvg(e.clientX,e.clientY), [fx,fy]=S2F(sx,sy), tx=Math.floor(fx/TILE), ty=Math.floor(fy/TILE);
   if(tileFree(tx,ty)) walkTo(new Set([tx+","+ty]),null);
@@ -2828,7 +2948,8 @@ function faceTo(p){ const n=itemNode(p), dx=(n.x0+n.x1)/2-S.pc.x, dy=(n.y0+n.y1)
 function interactNearest(){
   const tk=Math.floor(S.pc.x/TILE)+","+Math.floor(S.pc.y/TILE);
   if(spotsFor("door").has(tk)) return openDoorMenu();
-  const c=S.placed.filter(p=>!GIX[p.id].rug&&spotsFor(p).has(tk)&&(GIX[p.id].act||p.id==="TVSET"));
+  if(spotsFor("stair").has(tk)) return useStair();
+  const c=HERE().filter(p=>!GIX[p.id].rug&&spotsFor(p).has(tk)&&(GIX[p.id].act||p.id==="TVSET"));
   if(!c.length) return toast("가까이에 쓸 수 있는 물건이 없어요");
   c.sort((a,b)=>{const A=itemNode(a),B=itemNode(b);return Math.hypot((A.x0+A.x1)/2-S.pc.x,(A.y0+A.y1)/2-S.pc.y)-Math.hypot((B.x0+B.x1)/2-S.pc.x,(B.y0+B.y1)/2-S.pc.y);});
   faceTo(c[0]); openItemMenu(c[0]);
@@ -2842,7 +2963,7 @@ function toggleDecorate(on){
   VIEW.mode=on?"decorate":"home"; VIEW.ghost=null; VIEW.sel=null;
   $("#scrHome").classList.toggle("deco",on); $("#app").classList.toggle("deco",on);
   drawGrid(); renderGhost(); renderShop(); decoBar();
-  if(!on){ rebuildGrid(); unstick(); reorder(true); }
+  if(!on){ if((VIEW.floor||0)!==(S.pc.f||0)){ VIEW.floor=S.pc.f||0; buildRoom(); renderFloorSw(); } rebuildGrid(); unstick(); reorder(true); }
 }
 function renderShop(){
   if(VIEW.mode!=="decorate") return;
@@ -2869,9 +2990,9 @@ function renderSurf(b){
   const card=(kind,x)=>{ const own=(kind==="wp"?S.ownWp:S.ownFl).includes(x.id), cur=(kind==="wp"?S.wp:S.fl)===x.id, price=(x.price||0)*100;
     const sv = kind==="wp" ? surfSVG(x.id==="AUTO"?{col:"#f7ecdc"}:x, fl, 86, 64) : surfSVG(wpCur.id==="AUTO"?{col:"#f7ecdc"}:wpCur, x.id==="AUTO"?{col:"#e8cfa6",pat:"plank"}:x, 86, 64);
     return `<button class="card s ${cur?"on":""}" data-surf="${kind}:${x.id}">${sv}<b>${x.name}</b><span>${cur?"사용 중":own?"적용하기":won(price)}</span></button>`; };
-  const two=S.house==="two", canTwo=S.level>=CFG.TWO_ROOM.lv;
-  b.innerHTML=`<div class="exp ${two?"done":""}"><b>🏠 투룸 확장</b><small>${two?"확장 완료 · 관리비 하루 +8,000원":`Lv.${CFG.TWO_ROOM.lv} 이상 · ${won(CFG.TWO_ROOM.price)} · 생활비에 관리비 +8,000원`}</small>
-      ${two?"":`<button data-expand ${canTwo?"":"disabled"}>${canTwo?"확장하기":"Lv."+CFG.TWO_ROOM.lv+" 필요"}</button>`}</div>
+  const nx=HOUSE_ORDER[HOUSE_ORDER.indexOf(S.house)+1], X=nx&&CFG.EXPAND[nx], can=X&&S.level>=X.lv, curFee=CFG.EXPAND[S.house]?.fee||0;
+  b.innerHTML=`<div class="exp ${nx?"":"done"}"><b>🏠 ${nx?HOUSES[nx].name+"(으)로 이사":"2층집 완성"}</b><small>${nx?`Lv.${X.lv} 이상 · ${won(X.price)} · 관리비 하루 ${won(X.fee)} · ${X.note}`:`가장 큰 집이에요 · 관리비 하루 ${won(curFee)}`}</small>
+      ${nx?`<button data-expand ${can?"":"disabled"}>${can?"이사하기":"Lv."+X.lv+" 필요"}</button>`:""}</div>
     <h5>벽지</h5><div class="cards">${WALLPAPERS.map(x=>card("wp",x)).join("")}</div>
     <h5>바닥</h5><div class="cards">${FLOORS.map(x=>card("fl",x)).join("")}</div>`;
 }
@@ -2881,7 +3002,7 @@ function renderTpl(b){
     const done=S.templatesDone.find(d=>d.id===t.id), locked=t.need&&!S.templatesDone.some(d=>d.id===t.need);
     const total=t.items.reduce((s,id)=>s+priceOf(id,"BSC"),0), n=t.items.filter(tplHave).length;
     return `<div class="tpl ${done?"done":""} ${locked?"lock":""}"><header><b>${t.name}</b><span>${done?`완성 ✓ ${done.startAge}→${done.endAge}세`:locked?`🔒 ${TEMPLATES.find(x=>x.id===t.need).name} 완성 후`:`${n}/${t.items.length}`}</span></header>
-      <small>대략 ${won(total)}${t.two?" · 투룸 필요":""}</small>
+      <small>대략 ${won(total)}${t.two?" · 투룸 이상 필요":""}</small>
       <div class="ti">${t.items.map(id=>`<span class="${tplHave(id)?"ok":""}">${tplHave(id)?"✓ ":""}${GIX[id].name}</span>`).join("")}</div></div>`;
   }).join("")+`<p class="hint">목록의 가구를 모두 사서 집에 두면 완성! 색과 라인은 자유예요. 완성 기록은 영원히 남아요.</p>`;
 }
@@ -2903,10 +3024,63 @@ function buySurf(k,id){
   buildRoom(); renderShop(); toast(`${x.name} 적용`);
 }
 function expandHouse(){
-  if(S.level<CFG.TWO_ROOM.lv) return;
-  if(S.money<CFG.TWO_ROOM.price) return toast("돈이 부족해요");
-  S.money-=CFG.TWO_ROOM.price; S.today.spent+=CFG.TWO_ROOM.price; S.house="two";
-  rebuildGrid(); buildRoom(); renderShop(); sfx.good(); toast("집이 넓어졌어요! 관리비가 붙어요"); checkTemplates();
+  const nx=HOUSE_ORDER[HOUSE_ORDER.indexOf(S.house)+1], X=nx&&CFG.EXPAND[nx]; if(!X||S.level<X.lv) return;
+  if(S.money<X.price) return toast("돈이 부족해요");
+  S.money-=X.price; S.today.spent+=X.price; S.house=nx; VIEW.ghost=null; VIEW.sel=null;
+  const lost=relayout(true); VIEW.floor=0;
+  rebuildGrid(); unstick(); buildRoom(); drawGrid(); renderFloorSw(); renderShop(); decoBar(); hud(); sfx.good();
+  toast(`${HOUSES[nx].name}(으)로 이사했어요! 가구는 새 집에 옮겨 뒀어요`, 2600);
+  if(lost.length) toastLater(`자리가 없어 판 가구: ${lost.join(", ")} (산 값 그대로 돌려받음)`);
+  checkTemplates();
+}
+/* ---------- 집 구조 바뀔 때: 붙박이는 제자리로, 나머지 가구는 새 집에 맞게 다시 놓기 ---------- */
+const PREF_ROOM={SHOE:"현관",BENCH:"현관",TOILET:"욕실",BASIN:"욕실",SHOWER:"욕실",TUB:"욕실",TOWEL:"욕실"};
+function relayout(fresh){
+  const fl0=VIEW.floor, md=VIEW.mode; VIEW.fitting=true; VIEW.mode="decorate";
+  const nF=HOUSES[S.house].floors.length, lost=[];
+  Object.keys(_structCache).forEach(k=>delete _structCache[k]);
+  const fixedPos=HOUSES[S.house].floors[0].fixed;
+  S.placed.forEach(p=>{ if(GIX[p.id].fixed){ const q=fixedPos[p.id]; if(q){ Object.assign(p,q,{f:0,rot:0}); } } else if(fOf(p)>=nF) p.f=0; });
+  const movable=S.placed.filter(p=>!GIX[p.id].fixed).sort((a,b)=>(GIX[a.id].top?1:0)-(GIX[b.id].top?1:0)||(GIX[a.id].rug?1:0)-(GIX[b.id].rug?1:0));
+  S.placed=S.placed.filter(p=>GIX[p.id].fixed);
+  movable.forEach(p=>{
+    const tryAt=f=>{ VIEW.floor=f; if(canPlace(p,p.uid)&&(GIX[p.id].wall||!PREF_ROOM[p.id]||roomAt(footprint(p)).includes(PREF_ROOM[p.id]))) return true;
+      const {NX,NY,W,D}=dims(), o={...p}; let best=null,bd=1e9;
+      if(GIX[p.id].wall){ for(const wall of ["b","l"]) for(let a=0;a<(wall==="b"?W:D);a+=0.25){ p.wall=wall;p.a=a; if(canPlace(p,p.uid)){ const d=Math.abs(a-(o.a||0))+(wall===o.wall?0:3); if(d<bd){bd=d;best={wall,a};} } } }
+      else for(const rot of [p.rot||0,1-(p.rot||0)]) for(let y=0;y<NY;y++) for(let x=0;x<NX;x++){ p.rot=rot;p.x=x;p.y=y; if(canPlace(p,p.uid)){ const pr=PREF_ROOM[p.id], d=Math.hypot(x-(o.x||0),y-(o.y||0))+(rot===o.rot?0:0.5)+(pr&&!roomAt(footprint(p)).includes(pr)?60:0); if(d<bd){bd=d;best={rot,x,y};} } }
+      Object.assign(p,o); if(best){ Object.assign(p,best); return true; } return false; };
+    const pf = fresh&&nF>1 ? (["bed","study"].includes(GIX[p.id].cat)||(p.id==="LAMP_T"||p.id==="NIGHT") ? 1 : 0) : fOf(p);
+    const order=[pf].concat([...Array(nF).keys()].filter(f=>f!==pf));
+    const f=order.find(tryAt);
+    if(f!==undefined){ p.f=f; S.placed.push(p); }
+    else { S.money+=priceOf(p.id,p.line); lost.push(GIX[p.id].name); }
+  });
+  S.layoutV=2; VIEW.fitting=false; VIEW.mode=md; VIEW.floor=fl0;
+  return lost;
+}
+function morningSpot(){ // 아침: 침대 옆에서 시작
+  const bed=S.placed.find(p=>GIX[p.id].cat==="bed"&&!p.seize);
+  VIEW.floor=bed?fOf(bed):0; S.pc={x:2.25,y:2.25,f:VIEW.floor};
+  if(bed){ rebuildGrid(); const sp=[...spotsFor(bed)][0]; if(sp){ const [x,y]=sp.split(",").map(Number); S.pc.x=(x+.5)*TILE; S.pc.y=(y+.5)*TILE; } }
+}
+/* ---------- 계단 · 층 전환 ---------- */
+function goFloor(f){
+  const F=HOUSES[S.house].floors, to=F[f], tiles=(to.stair&&to.stair.up)||(to.void&&to.void.arrive);
+  VIEW.floor=f; S.pc.f=f; if(tiles){ S.pc.x=(tiles[0][0]+.5)*TILE; S.pc.y=(tiles[0][1]+.5)*TILE; }
+  VIEW.pcFace="front"; rebuildGrid(); unstick(); buildRoom(); renderFloorSw(); sfx.tick(); toast(`${to.name}`,900);
+}
+function useStair(){
+  if(HOUSES[S.house].floors.length<2) return;
+  walkTo(spotsFor("stair"),()=>goFloor((VIEW.floor||0)===0?1:0));
+}
+function renderFloorSw(){
+  let el=$("#floorSw");
+  if(!el){ el=document.createElement("div"); el.id="floorSw"; $("#roomWrap").appendChild(el);
+    el.addEventListener("click",e=>{ const b=e.target.closest("[data-fl]"); if(!b||!S) return; const f=+b.dataset.fl; if(f===(VIEW.floor||0)) return;
+      if(VIEW.mode==="decorate"){ VIEW.ghost=null; VIEW.sel=null; VIEW.floor=f; rebuildGrid(); buildRoom(); drawGrid(); renderGhost(); renderFloorSw(); decoBar(); }
+      else useStair(); }); }
+  const F=S&&HOUSES[S.house].floors; if(!F||F.length<2){ el.style.display="none"; return; }
+  el.style.display=""; el.innerHTML=F.map((x,i)=>`<button data-fl="${i}" class="${i===(VIEW.floor||0)?"on":""}">${x.name}</button>`).join("");
 }
 function ghostDefault(){ // 빈 자리 하나 찾아 두기
   const p=VIEW.ghost.p, {NX,NY,W,D}=dims();
@@ -2957,7 +3131,7 @@ function placeGhost(){
   if(!canPlace(p,p.uid)) return toast("여기엔 놓을 수 없어요");
   if(g.isNew){
     const price=priceOf(p.id,p.line); if(S.money<price){ sfx.bad(); return toast(`돈이 부족해요 (${won(price)})`); }
-    S.money-=price; S.today.spent+=price; S.placed.push({...p,uid:S.uidN++}); sfx.coin();
+    S.money-=price; S.today.spent+=price; S.placed.push({...p,f:VIEW.floor||0,uid:S.uidN++}); sfx.coin();
     VIEW.ghost={isNew:true,p:{...p}}; ghostDefault();
   } else {
     const o=S.placed.find(q=>q.uid===p.uid); Object.assign(o,p); VIEW.ghost=null; VIEW.sel=o.uid; sfx.pop();
@@ -2991,7 +3165,7 @@ function checkTemplates(){
   TEMPLATES.forEach(t=>{
     if(S.templatesDone.some(d=>d.id===t.id)) return;
     if(t.need&&!S.templatesDone.some(d=>d.id===t.need)) return;
-    if(t.two&&S.house!=="two") return;
+    if(t.two&&S.house==="one") return;
     if(!t.items.every(tplHave)) return;
     const st=S.tplStart[t.id]||{day:1,age:20};
     const hs=S.history.filter(h=>h.day>=st.day), tot={o:S.today.outside,a:dayTotal(S.today)};
@@ -3048,7 +3222,7 @@ function goOut(){
 }
 function goHome(){
   advance(CFG.COMMUTE,"out");
-  S.pc.x=4.25; S.pc.y=0.75; VIEW.pcFace="front"; show("home"); rebuildGrid(); unstick(); buildRoom();
+  const dt=HOUSES[S.house].floors[0].door.tiles[0]; S.pc={x:(dt[0]+.5)*TILE,y:0.75,f:0}; VIEW.floor=0; VIEW.pcFace="front"; show("home"); rebuildGrid(); unstick(); buildRoom();
   if(APP.dayEndPending) endDay();
 }
 const tierOf = id => tierOfStat(S.stats[JOBS[id].stat]);
@@ -3188,7 +3362,7 @@ function endDay(){
   const html=`<div class="sum"><h3>${S.age}살의 하루가 끝났어요</h3><p class="sub">${S.day}일차 정산</p>
     <div class="ratio"><i style="width:${Math.round(out*100)}%"></i><span>밖 ${Math.round(out*100)}%</span><span>집 ${100-Math.round(out*100)}%</span></div>
     <div class="rows"><div><span>오늘 번 돈</span><b>+${won(t.earned)}</b></div><div><span>오늘 쓴 돈 (가구·꾸미기)</span><b>−${won(t.spent)}</b></div>
-    <div><span>생활비 (${S.age<30?"20대":S.age<40?"30대":"40대 이후"}${S.house==="two"?" + 관리비":""})</span><b>−${won(cost)}</b></div>
+    <div><span>생활비 (${S.age<30?"20대":S.age<40?"30대":"40대 이후"}${S.house!=="one"?" + 관리비":""})</span><b>−${won(cost)}</b></div>
     <div class="sum"><span>잔고</span><b class="${S.money<0?"neg":""}">${won(S.money)}</b></div>
     <div><span>밤새 회복</span><b>피로 −${CFG.NIGHT_RECOVER}</b></div></div>
     ${rust?`<div class="rust">${lvDown?"감이 떨어졌다… <b>Lv."+S.level+"</b> (해금됐던 일이 다시 잠겼어요)":"몸이 좀 굳은 것 같다… (XP −"+CFG.RUST.xp+")"}</div>`:""}
@@ -3204,11 +3378,11 @@ function nextDay(){
   if(livingCost()>prevCost) S.mail.push({title:"📄 관리비 인상 안내",text:`${S.age}살부터 하루 생활비가 ${won(livingCost())}(으)로 오릅니다.`});
   // 압류 집행
   S.placed.filter(p=>p.seize).forEach(p=>{ const v=Math.round(priceOf(p.id,p.line)*CFG.SEIZE_RATE/100)*100; S.money+=v; const f=GIX[p.id].wall?null:footprint(p);
-    if(f) S.dust.push({x:f.x*TILE,y:f.y*TILE,w:f.w*TILE,h:f.h*TILE}); S.placed=S.placed.filter(q=>q!==p); toastLater(`${GIX[p.id].name} 압류 · 빚 ${won(v)} 상환`); });
+    if(f) S.dust.push({x:f.x*TILE,y:f.y*TILE,w:f.w*TILE,h:f.h*TILE,f:fOf(p)}); S.placed=S.placed.filter(q=>q!==p); toastLater(`${GIX[p.id].name} 압류 · 빚 ${won(v)} 상환`); });
   // 정산 직후 엄마 카톡
   const y=S.history[S.history.length-1], r=y.outside/(dayTotal(y)||1);
   if(S.debtStage>0) pushMom(momPick("debt")); else if(S.age<30) pushMom(r<0.2?momPick("pressure"):momPick("early")); else pushMom(r>=0.5?momPick("good"):momPick("compare"));
-  S.pc={x:2.25,y:2.25}; VIEW.mode="home"; rebuildGrid(); unstick(); buildRoom(); show("home"); save(); hud();
+  morningSpot(); VIEW.mode="home"; rebuildGrid(); unstick(); buildRoom(); show("home"); save(); hud();
   if(S.unread) phoneBuzz();
 }
 function toastLater(t){ setTimeout(()=>toast(t,2600),700); }
@@ -3222,11 +3396,11 @@ function gameOver(){
 function yearsStr(min){ const y=min/(CFG.DAY_END-CFG.DAY_START)*M().AGE_STEP, Y=Math.floor(y), Mo=Math.round((y-Y)*12); return `${Y?Y+"년 ":""}${Mo}개월`; }
 function titleOf(t){
   const a=dayTotal(t)||1, idle=t.idle/a;
-  if(S.collapseCount>=5) return ["과로", S.house==="two" ? "집은 넓었지만, 거의 와보지 못했습니다." : "방은 처음 그대로였습니다. 거의 와보지 못했으니까요."];
+  if(S.collapseCount>=5) return ["과로", S.house!=="one" ? "집은 넓었지만, 거의 와보지 못했습니다." : "방은 처음 그대로였습니다. 거의 와보지 못했으니까요."];
   if(idle>=0.6) return ["방구석 터줏대감","당신의 집은 정말 아늑했습니다."];
   if(idle>=0.4) return ["5분만 더","언젠가는 나가려고 했습니다."];
   if(idle>=0.15) return ["평범한 어른","일하고, 쉬고, 가끔은 머물렀습니다."];
-  return ["갓생러", S.house==="two"||S.templatesDone.length>=2 ? "일도, 집도. 둘 다 해냈습니다." : "부지런히 살았습니다. 이제 집도 좀 챙겨 볼까요?"];
+  return ["갓생러", S.house!=="one"||S.templatesDone.length>=2 ? "일도, 집도. 둘 다 해냈습니다." : "부지런히 살았습니다. 이제 집도 좀 챙겨 볼까요?"];
 }
 function ending(over){
   const t=lifeTotals(false), a=dayTotal(t)||1, pc=n=>Math.round(n/a*100);
@@ -3251,10 +3425,10 @@ function ending(over){
 function renderTitle(){
   $("#phone").classList.remove("on"); $("#panel").classList.remove("on"); if(VIEW.menu&&typeof closeMenu==="function") closeMenu();
   const sv=loadSave();
-  const tmp=newState("full"); const keep=S; S=tmp; VIEW.mode="home";
+  const tmp=newState("full"); const keep=S, kf=VIEW.floor; S=tmp; VIEW.mode="home"; VIEW.floor=0;
   const host=$("#titleRoom"); host.innerHTML=""; const r=$("#room"); const old=r.innerHTML;
   buildRoom(); VIEW.pcPose="lie"; VIEW.act={type:"nap",...seatOf(S.placed.find(p=>p.id==="MATTRESS"))}; reorder(true); drawPc(0);
-  host.innerHTML=r.innerHTML.replace(/ id="[^"]*"/g,""); r.innerHTML=old; VIEW.act=null; VIEW.pcPose="stand"; S=keep;
+  host.innerHTML=r.innerHTML.replace(/ id="[^"]*"/g,""); r.innerHTML=old; VIEW.act=null; VIEW.pcPose="stand"; S=keep; VIEW.floor=kf;
   $("#titleLogo").innerHTML=logoSVG(330); pxLogo($("#titleLogo svg"), 330);
   $("#btnCont").style.display=sv&&!sv.gameOver?"":"none";
   $("#homeNote").style.display=atHome()?"none":"";
@@ -3264,7 +3438,9 @@ function startGame(mode, cont, look){
   if(cont){ S=loadSave(); if(!S) return; } else { S=newState(mode); if(look) S.look=look; clearSave(); }
   try{ AC=AC||new AudioContext(); }catch(e){}
   VIEW.mode="home"; VIEW.act=null; VIEW.path=null; APP.dayEndPending=false; APP.blocking=0; APP.paused=false;
-  rebuildGrid(); unstick(); show("home"); buildRoom(); hud();
+  S.pc.f=S.pc.f||0; VIEW.floor=S.pc.f;
+  if(S.layoutV!==2){ const lost=relayout(); morningSpot(); if(lost.length) setTimeout(()=>toast(`집 구조가 바뀌어 자리가 없는 가구는 팔았어요: ${lost.join(", ")}`,3000),800); }
+  rebuildGrid(); unstick(); show("home"); buildRoom(); renderFloorSw(); hud();
   if(!cont && !S.tutorialDone){ S.tutorialDone=true; MOM.tutorial.forEach((m,i)=>setTimeout(()=>{ if(!S) return; S.msgs.push({text:m,day:1,age:20,clock:CFG.DAY_START+i}); S.unread++; phoneBuzz(); if(i===0) openPhone(true); else if($("#phone").classList.contains("on")) openPhone(true); hud(); },700+i*900)); }
 }
 
@@ -3907,7 +4083,7 @@ function pixWall(I,T,onL,onB,W,D){
   const wc=shade(T.wall,-0.07), wcL=shade(T.wallL,-0.07), rail="#c79a72", Z=0.85;
   I.poly([onL(0,0),onL(D,0),onL(D,Z),onL(0,Z)],wcL); I.poly([onB(0,0),onB(W,0),onB(W,Z),onB(0,Z)],wc);
   for(let a=0.25;a<D;a+=0.25) I.line(onL(a,0.08),onL(a,Z),shade(T.wallL,-0.14),2);
-  for(let a=0.25;a<W;a+=0.25) if(a<DOOR.x0-0.08||a>DOOR.x1+0.08) I.line(onB(a,0.08),onB(a,Z),shade(T.wall,-0.14),2);
+  const DR=DOOR_(); for(let a=0.25;a<W;a+=0.25) if(!DR||a<DOOR_().x0-0.08||a>DOOR_().x1+0.08) I.line(onB(a,0.08),onB(a,Z),shade(T.wall,-0.14),2);
   I.line(onL(0,Z),onL(D,Z),rail,5); I.line(onB(0,Z),onB(W,Z),rail,5);
   I.line(onL(0,Z+0.025),onL(D,Z+0.025),"#e9c49a",2); I.line(onB(0,Z+0.025),onB(W,Z+0.025),"#e9c49a",2);
   I.line(onL(0,WALL_H-0.06),onL(D,WALL_H-0.06),"#e2c39c",4); I.line(onB(0,WALL_H-0.06),onB(W,WALL_H-0.06),"#e2c39c",4);

@@ -143,6 +143,7 @@ function doAct(a,p){
   closeMenu(); VIEW.idle=0;
   if(a==="nap") return startAct("nap",p);
   if(a==="sit") return startAct("sit",p);
+  if(a==="bath") return startAct("sit",p,"반신욕 하는 중… 🛁");
   if(a==="game") return startAct("game",p);
   if(a==="tv"){ const s=p.id==="TVSET"?nearestRestSpot(["sofa"]):p; if(!s) return; return walkTo(spotsFor(s),()=>startAct("tv",s)); }
   if(a==="sleep") return sleepEarly();
@@ -151,7 +152,7 @@ function doAct(a,p){
   if(CHORES[a]) return startMinigame(a,"home");
 }
 function openDoorMenu(){
-  const [sx,sy]=P2S((DOOR.x0+DOOR.x1)/2,0,2.2);
+  const [sx,sy]=P2S((DOOR_().x0+DOOR_().x1)/2,0,2.2);
   const closed=S.clock>=CFG.CLOSE;
   const el=menuAt(sx,sy,`<h4>현관</h4>
     ${S.mail.length?`<button data-mail><b>📮 우편 ${S.mail.length}통</b><small>${S.mail.some(m=>m.red)?"빨간 봉투가 있어요":"읽어보기"}</small></button>`:""}
@@ -216,6 +217,7 @@ function roomClick(e){
   userInput();
   const door=e.target.closest("[data-door]"), it=e.target.closest("[data-uid]");
   if(door) return walkTo(spotsFor("door"),()=>{VIEW.pcFace="back";openDoorMenu();});
+  const st=e.target.closest("[data-stair]"); if(st) return useStair();
   if(it){ const p=S.placed.find(q=>q.uid==it.dataset.uid); if(p) return walkTo(spotsFor(p),()=>{faceTo(p);openItemMenu(p);}); }
   const [sx,sy]=clientToSvg(e.clientX,e.clientY), [fx,fy]=S2F(sx,sy), tx=Math.floor(fx/TILE), ty=Math.floor(fy/TILE);
   if(tileFree(tx,ty)) walkTo(new Set([tx+","+ty]),null);
@@ -224,7 +226,8 @@ function faceTo(p){ const n=itemNode(p), dx=(n.x0+n.x1)/2-S.pc.x, dy=(n.y0+n.y1)
 function interactNearest(){
   const tk=Math.floor(S.pc.x/TILE)+","+Math.floor(S.pc.y/TILE);
   if(spotsFor("door").has(tk)) return openDoorMenu();
-  const c=S.placed.filter(p=>!GIX[p.id].rug&&spotsFor(p).has(tk)&&(GIX[p.id].act||p.id==="TVSET"));
+  if(spotsFor("stair").has(tk)) return useStair();
+  const c=HERE().filter(p=>!GIX[p.id].rug&&spotsFor(p).has(tk)&&(GIX[p.id].act||p.id==="TVSET"));
   if(!c.length) return toast("가까이에 쓸 수 있는 물건이 없어요");
   c.sort((a,b)=>{const A=itemNode(a),B=itemNode(b);return Math.hypot((A.x0+A.x1)/2-S.pc.x,(A.y0+A.y1)/2-S.pc.y)-Math.hypot((B.x0+B.x1)/2-S.pc.x,(B.y0+B.y1)/2-S.pc.y);});
   faceTo(c[0]); openItemMenu(c[0]);
@@ -238,7 +241,7 @@ function toggleDecorate(on){
   VIEW.mode=on?"decorate":"home"; VIEW.ghost=null; VIEW.sel=null;
   $("#scrHome").classList.toggle("deco",on); $("#app").classList.toggle("deco",on);
   drawGrid(); renderGhost(); renderShop(); decoBar();
-  if(!on){ rebuildGrid(); unstick(); reorder(true); }
+  if(!on){ if((VIEW.floor||0)!==(S.pc.f||0)){ VIEW.floor=S.pc.f||0; buildRoom(); renderFloorSw(); } rebuildGrid(); unstick(); reorder(true); }
 }
 function renderShop(){
   if(VIEW.mode!=="decorate") return;
@@ -265,9 +268,9 @@ function renderSurf(b){
   const card=(kind,x)=>{ const own=(kind==="wp"?S.ownWp:S.ownFl).includes(x.id), cur=(kind==="wp"?S.wp:S.fl)===x.id, price=(x.price||0)*100;
     const sv = kind==="wp" ? surfSVG(x.id==="AUTO"?{col:"#f7ecdc"}:x, fl, 86, 64) : surfSVG(wpCur.id==="AUTO"?{col:"#f7ecdc"}:wpCur, x.id==="AUTO"?{col:"#e8cfa6",pat:"plank"}:x, 86, 64);
     return `<button class="card s ${cur?"on":""}" data-surf="${kind}:${x.id}">${sv}<b>${x.name}</b><span>${cur?"사용 중":own?"적용하기":won(price)}</span></button>`; };
-  const two=S.house==="two", canTwo=S.level>=CFG.TWO_ROOM.lv;
-  b.innerHTML=`<div class="exp ${two?"done":""}"><b>🏠 투룸 확장</b><small>${two?"확장 완료 · 관리비 하루 +8,000원":`Lv.${CFG.TWO_ROOM.lv} 이상 · ${won(CFG.TWO_ROOM.price)} · 생활비에 관리비 +8,000원`}</small>
-      ${two?"":`<button data-expand ${canTwo?"":"disabled"}>${canTwo?"확장하기":"Lv."+CFG.TWO_ROOM.lv+" 필요"}</button>`}</div>
+  const nx=HOUSE_ORDER[HOUSE_ORDER.indexOf(S.house)+1], X=nx&&CFG.EXPAND[nx], can=X&&S.level>=X.lv, curFee=CFG.EXPAND[S.house]?.fee||0;
+  b.innerHTML=`<div class="exp ${nx?"":"done"}"><b>🏠 ${nx?HOUSES[nx].name+"(으)로 이사":"2층집 완성"}</b><small>${nx?`Lv.${X.lv} 이상 · ${won(X.price)} · 관리비 하루 ${won(X.fee)} · ${X.note}`:`가장 큰 집이에요 · 관리비 하루 ${won(curFee)}`}</small>
+      ${nx?`<button data-expand ${can?"":"disabled"}>${can?"이사하기":"Lv."+X.lv+" 필요"}</button>`:""}</div>
     <h5>벽지</h5><div class="cards">${WALLPAPERS.map(x=>card("wp",x)).join("")}</div>
     <h5>바닥</h5><div class="cards">${FLOORS.map(x=>card("fl",x)).join("")}</div>`;
 }
@@ -277,7 +280,7 @@ function renderTpl(b){
     const done=S.templatesDone.find(d=>d.id===t.id), locked=t.need&&!S.templatesDone.some(d=>d.id===t.need);
     const total=t.items.reduce((s,id)=>s+priceOf(id,"BSC"),0), n=t.items.filter(tplHave).length;
     return `<div class="tpl ${done?"done":""} ${locked?"lock":""}"><header><b>${t.name}</b><span>${done?`완성 ✓ ${done.startAge}→${done.endAge}세`:locked?`🔒 ${TEMPLATES.find(x=>x.id===t.need).name} 완성 후`:`${n}/${t.items.length}`}</span></header>
-      <small>대략 ${won(total)}${t.two?" · 투룸 필요":""}</small>
+      <small>대략 ${won(total)}${t.two?" · 투룸 이상 필요":""}</small>
       <div class="ti">${t.items.map(id=>`<span class="${tplHave(id)?"ok":""}">${tplHave(id)?"✓ ":""}${GIX[id].name}</span>`).join("")}</div></div>`;
   }).join("")+`<p class="hint">목록의 가구를 모두 사서 집에 두면 완성! 색과 라인은 자유예요. 완성 기록은 영원히 남아요.</p>`;
 }
@@ -299,10 +302,63 @@ function buySurf(k,id){
   buildRoom(); renderShop(); toast(`${x.name} 적용`);
 }
 function expandHouse(){
-  if(S.level<CFG.TWO_ROOM.lv) return;
-  if(S.money<CFG.TWO_ROOM.price) return toast("돈이 부족해요");
-  S.money-=CFG.TWO_ROOM.price; S.today.spent+=CFG.TWO_ROOM.price; S.house="two";
-  rebuildGrid(); buildRoom(); renderShop(); sfx.good(); toast("집이 넓어졌어요! 관리비가 붙어요"); checkTemplates();
+  const nx=HOUSE_ORDER[HOUSE_ORDER.indexOf(S.house)+1], X=nx&&CFG.EXPAND[nx]; if(!X||S.level<X.lv) return;
+  if(S.money<X.price) return toast("돈이 부족해요");
+  S.money-=X.price; S.today.spent+=X.price; S.house=nx; VIEW.ghost=null; VIEW.sel=null;
+  const lost=relayout(true); VIEW.floor=0;
+  rebuildGrid(); unstick(); buildRoom(); drawGrid(); renderFloorSw(); renderShop(); decoBar(); hud(); sfx.good();
+  toast(`${HOUSES[nx].name}(으)로 이사했어요! 가구는 새 집에 옮겨 뒀어요`, 2600);
+  if(lost.length) toastLater(`자리가 없어 판 가구: ${lost.join(", ")} (산 값 그대로 돌려받음)`);
+  checkTemplates();
+}
+/* ---------- 집 구조 바뀔 때: 붙박이는 제자리로, 나머지 가구는 새 집에 맞게 다시 놓기 ---------- */
+const PREF_ROOM={SHOE:"현관",BENCH:"현관",TOILET:"욕실",BASIN:"욕실",SHOWER:"욕실",TUB:"욕실",TOWEL:"욕실"};
+function relayout(fresh){
+  const fl0=VIEW.floor, md=VIEW.mode; VIEW.fitting=true; VIEW.mode="decorate";
+  const nF=HOUSES[S.house].floors.length, lost=[];
+  Object.keys(_structCache).forEach(k=>delete _structCache[k]);
+  const fixedPos=HOUSES[S.house].floors[0].fixed;
+  S.placed.forEach(p=>{ if(GIX[p.id].fixed){ const q=fixedPos[p.id]; if(q){ Object.assign(p,q,{f:0,rot:0}); } } else if(fOf(p)>=nF) p.f=0; });
+  const movable=S.placed.filter(p=>!GIX[p.id].fixed).sort((a,b)=>(GIX[a.id].top?1:0)-(GIX[b.id].top?1:0)||(GIX[a.id].rug?1:0)-(GIX[b.id].rug?1:0));
+  S.placed=S.placed.filter(p=>GIX[p.id].fixed);
+  movable.forEach(p=>{
+    const tryAt=f=>{ VIEW.floor=f; if(canPlace(p,p.uid)&&(GIX[p.id].wall||!PREF_ROOM[p.id]||roomAt(footprint(p)).includes(PREF_ROOM[p.id]))) return true;
+      const {NX,NY,W,D}=dims(), o={...p}; let best=null,bd=1e9;
+      if(GIX[p.id].wall){ for(const wall of ["b","l"]) for(let a=0;a<(wall==="b"?W:D);a+=0.25){ p.wall=wall;p.a=a; if(canPlace(p,p.uid)){ const d=Math.abs(a-(o.a||0))+(wall===o.wall?0:3); if(d<bd){bd=d;best={wall,a};} } } }
+      else for(const rot of [p.rot||0,1-(p.rot||0)]) for(let y=0;y<NY;y++) for(let x=0;x<NX;x++){ p.rot=rot;p.x=x;p.y=y; if(canPlace(p,p.uid)){ const pr=PREF_ROOM[p.id], d=Math.hypot(x-(o.x||0),y-(o.y||0))+(rot===o.rot?0:0.5)+(pr&&!roomAt(footprint(p)).includes(pr)?60:0); if(d<bd){bd=d;best={rot,x,y};} } }
+      Object.assign(p,o); if(best){ Object.assign(p,best); return true; } return false; };
+    const pf = fresh&&nF>1 ? (["bed","study"].includes(GIX[p.id].cat)||(p.id==="LAMP_T"||p.id==="NIGHT") ? 1 : 0) : fOf(p);
+    const order=[pf].concat([...Array(nF).keys()].filter(f=>f!==pf));
+    const f=order.find(tryAt);
+    if(f!==undefined){ p.f=f; S.placed.push(p); }
+    else { S.money+=priceOf(p.id,p.line); lost.push(GIX[p.id].name); }
+  });
+  S.layoutV=2; VIEW.fitting=false; VIEW.mode=md; VIEW.floor=fl0;
+  return lost;
+}
+function morningSpot(){ // 아침: 침대 옆에서 시작
+  const bed=S.placed.find(p=>GIX[p.id].cat==="bed"&&!p.seize);
+  VIEW.floor=bed?fOf(bed):0; S.pc={x:2.25,y:2.25,f:VIEW.floor};
+  if(bed){ rebuildGrid(); const sp=[...spotsFor(bed)][0]; if(sp){ const [x,y]=sp.split(",").map(Number); S.pc.x=(x+.5)*TILE; S.pc.y=(y+.5)*TILE; } }
+}
+/* ---------- 계단 · 층 전환 ---------- */
+function goFloor(f){
+  const F=HOUSES[S.house].floors, to=F[f], tiles=(to.stair&&to.stair.up)||(to.void&&to.void.arrive);
+  VIEW.floor=f; S.pc.f=f; if(tiles){ S.pc.x=(tiles[0][0]+.5)*TILE; S.pc.y=(tiles[0][1]+.5)*TILE; }
+  VIEW.pcFace="front"; rebuildGrid(); unstick(); buildRoom(); renderFloorSw(); sfx.tick(); toast(`${to.name}`,900);
+}
+function useStair(){
+  if(HOUSES[S.house].floors.length<2) return;
+  walkTo(spotsFor("stair"),()=>goFloor((VIEW.floor||0)===0?1:0));
+}
+function renderFloorSw(){
+  let el=$("#floorSw");
+  if(!el){ el=document.createElement("div"); el.id="floorSw"; $("#roomWrap").appendChild(el);
+    el.addEventListener("click",e=>{ const b=e.target.closest("[data-fl]"); if(!b||!S) return; const f=+b.dataset.fl; if(f===(VIEW.floor||0)) return;
+      if(VIEW.mode==="decorate"){ VIEW.ghost=null; VIEW.sel=null; VIEW.floor=f; rebuildGrid(); buildRoom(); drawGrid(); renderGhost(); renderFloorSw(); decoBar(); }
+      else useStair(); }); }
+  const F=S&&HOUSES[S.house].floors; if(!F||F.length<2){ el.style.display="none"; return; }
+  el.style.display=""; el.innerHTML=F.map((x,i)=>`<button data-fl="${i}" class="${i===(VIEW.floor||0)?"on":""}">${x.name}</button>`).join("");
 }
 function ghostDefault(){ // 빈 자리 하나 찾아 두기
   const p=VIEW.ghost.p, {NX,NY,W,D}=dims();
@@ -353,7 +409,7 @@ function placeGhost(){
   if(!canPlace(p,p.uid)) return toast("여기엔 놓을 수 없어요");
   if(g.isNew){
     const price=priceOf(p.id,p.line); if(S.money<price){ sfx.bad(); return toast(`돈이 부족해요 (${won(price)})`); }
-    S.money-=price; S.today.spent+=price; S.placed.push({...p,uid:S.uidN++}); sfx.coin();
+    S.money-=price; S.today.spent+=price; S.placed.push({...p,f:VIEW.floor||0,uid:S.uidN++}); sfx.coin();
     VIEW.ghost={isNew:true,p:{...p}}; ghostDefault();
   } else {
     const o=S.placed.find(q=>q.uid===p.uid); Object.assign(o,p); VIEW.ghost=null; VIEW.sel=o.uid; sfx.pop();
@@ -387,7 +443,7 @@ function checkTemplates(){
   TEMPLATES.forEach(t=>{
     if(S.templatesDone.some(d=>d.id===t.id)) return;
     if(t.need&&!S.templatesDone.some(d=>d.id===t.need)) return;
-    if(t.two&&S.house!=="two") return;
+    if(t.two&&S.house==="one") return;
     if(!t.items.every(tplHave)) return;
     const st=S.tplStart[t.id]||{day:1,age:20};
     const hs=S.history.filter(h=>h.day>=st.day), tot={o:S.today.outside,a:dayTotal(S.today)};
@@ -444,7 +500,7 @@ function goOut(){
 }
 function goHome(){
   advance(CFG.COMMUTE,"out");
-  S.pc.x=4.25; S.pc.y=0.75; VIEW.pcFace="front"; show("home"); rebuildGrid(); unstick(); buildRoom();
+  const dt=HOUSES[S.house].floors[0].door.tiles[0]; S.pc={x:(dt[0]+.5)*TILE,y:0.75,f:0}; VIEW.floor=0; VIEW.pcFace="front"; show("home"); rebuildGrid(); unstick(); buildRoom();
   if(APP.dayEndPending) endDay();
 }
 const tierOf = id => tierOfStat(S.stats[JOBS[id].stat]);
@@ -584,7 +640,7 @@ function endDay(){
   const html=`<div class="sum"><h3>${S.age}살의 하루가 끝났어요</h3><p class="sub">${S.day}일차 정산</p>
     <div class="ratio"><i style="width:${Math.round(out*100)}%"></i><span>밖 ${Math.round(out*100)}%</span><span>집 ${100-Math.round(out*100)}%</span></div>
     <div class="rows"><div><span>오늘 번 돈</span><b>+${won(t.earned)}</b></div><div><span>오늘 쓴 돈 (가구·꾸미기)</span><b>−${won(t.spent)}</b></div>
-    <div><span>생활비 (${S.age<30?"20대":S.age<40?"30대":"40대 이후"}${S.house==="two"?" + 관리비":""})</span><b>−${won(cost)}</b></div>
+    <div><span>생활비 (${S.age<30?"20대":S.age<40?"30대":"40대 이후"}${S.house!=="one"?" + 관리비":""})</span><b>−${won(cost)}</b></div>
     <div class="sum"><span>잔고</span><b class="${S.money<0?"neg":""}">${won(S.money)}</b></div>
     <div><span>밤새 회복</span><b>피로 −${CFG.NIGHT_RECOVER}</b></div></div>
     ${rust?`<div class="rust">${lvDown?"감이 떨어졌다… <b>Lv."+S.level+"</b> (해금됐던 일이 다시 잠겼어요)":"몸이 좀 굳은 것 같다… (XP −"+CFG.RUST.xp+")"}</div>`:""}
@@ -600,11 +656,11 @@ function nextDay(){
   if(livingCost()>prevCost) S.mail.push({title:"📄 관리비 인상 안내",text:`${S.age}살부터 하루 생활비가 ${won(livingCost())}(으)로 오릅니다.`});
   // 압류 집행
   S.placed.filter(p=>p.seize).forEach(p=>{ const v=Math.round(priceOf(p.id,p.line)*CFG.SEIZE_RATE/100)*100; S.money+=v; const f=GIX[p.id].wall?null:footprint(p);
-    if(f) S.dust.push({x:f.x*TILE,y:f.y*TILE,w:f.w*TILE,h:f.h*TILE}); S.placed=S.placed.filter(q=>q!==p); toastLater(`${GIX[p.id].name} 압류 · 빚 ${won(v)} 상환`); });
+    if(f) S.dust.push({x:f.x*TILE,y:f.y*TILE,w:f.w*TILE,h:f.h*TILE,f:fOf(p)}); S.placed=S.placed.filter(q=>q!==p); toastLater(`${GIX[p.id].name} 압류 · 빚 ${won(v)} 상환`); });
   // 정산 직후 엄마 카톡
   const y=S.history[S.history.length-1], r=y.outside/(dayTotal(y)||1);
   if(S.debtStage>0) pushMom(momPick("debt")); else if(S.age<30) pushMom(r<0.2?momPick("pressure"):momPick("early")); else pushMom(r>=0.5?momPick("good"):momPick("compare"));
-  S.pc={x:2.25,y:2.25}; VIEW.mode="home"; rebuildGrid(); unstick(); buildRoom(); show("home"); save(); hud();
+  morningSpot(); VIEW.mode="home"; rebuildGrid(); unstick(); buildRoom(); show("home"); save(); hud();
   if(S.unread) phoneBuzz();
 }
 function toastLater(t){ setTimeout(()=>toast(t,2600),700); }
@@ -618,11 +674,11 @@ function gameOver(){
 function yearsStr(min){ const y=min/(CFG.DAY_END-CFG.DAY_START)*M().AGE_STEP, Y=Math.floor(y), Mo=Math.round((y-Y)*12); return `${Y?Y+"년 ":""}${Mo}개월`; }
 function titleOf(t){
   const a=dayTotal(t)||1, idle=t.idle/a;
-  if(S.collapseCount>=5) return ["과로", S.house==="two" ? "집은 넓었지만, 거의 와보지 못했습니다." : "방은 처음 그대로였습니다. 거의 와보지 못했으니까요."];
+  if(S.collapseCount>=5) return ["과로", S.house!=="one" ? "집은 넓었지만, 거의 와보지 못했습니다." : "방은 처음 그대로였습니다. 거의 와보지 못했으니까요."];
   if(idle>=0.6) return ["방구석 터줏대감","당신의 집은 정말 아늑했습니다."];
   if(idle>=0.4) return ["5분만 더","언젠가는 나가려고 했습니다."];
   if(idle>=0.15) return ["평범한 어른","일하고, 쉬고, 가끔은 머물렀습니다."];
-  return ["갓생러", S.house==="two"||S.templatesDone.length>=2 ? "일도, 집도. 둘 다 해냈습니다." : "부지런히 살았습니다. 이제 집도 좀 챙겨 볼까요?"];
+  return ["갓생러", S.house!=="one"||S.templatesDone.length>=2 ? "일도, 집도. 둘 다 해냈습니다." : "부지런히 살았습니다. 이제 집도 좀 챙겨 볼까요?"];
 }
 function ending(over){
   const t=lifeTotals(false), a=dayTotal(t)||1, pc=n=>Math.round(n/a*100);
@@ -647,10 +703,10 @@ function ending(over){
 function renderTitle(){
   $("#phone").classList.remove("on"); $("#panel").classList.remove("on"); if(VIEW.menu&&typeof closeMenu==="function") closeMenu();
   const sv=loadSave();
-  const tmp=newState("full"); const keep=S; S=tmp; VIEW.mode="home";
+  const tmp=newState("full"); const keep=S, kf=VIEW.floor; S=tmp; VIEW.mode="home"; VIEW.floor=0;
   const host=$("#titleRoom"); host.innerHTML=""; const r=$("#room"); const old=r.innerHTML;
   buildRoom(); VIEW.pcPose="lie"; VIEW.act={type:"nap",...seatOf(S.placed.find(p=>p.id==="MATTRESS"))}; reorder(true); drawPc(0);
-  host.innerHTML=r.innerHTML.replace(/ id="[^"]*"/g,""); r.innerHTML=old; VIEW.act=null; VIEW.pcPose="stand"; S=keep;
+  host.innerHTML=r.innerHTML.replace(/ id="[^"]*"/g,""); r.innerHTML=old; VIEW.act=null; VIEW.pcPose="stand"; S=keep; VIEW.floor=kf;
   $("#titleLogo").innerHTML=logoSVG(330); pxLogo($("#titleLogo svg"), 330);
   $("#btnCont").style.display=sv&&!sv.gameOver?"":"none";
   $("#homeNote").style.display=atHome()?"none":"";
@@ -660,7 +716,9 @@ function startGame(mode, cont, look){
   if(cont){ S=loadSave(); if(!S) return; } else { S=newState(mode); if(look) S.look=look; clearSave(); }
   try{ AC=AC||new AudioContext(); }catch(e){}
   VIEW.mode="home"; VIEW.act=null; VIEW.path=null; APP.dayEndPending=false; APP.blocking=0; APP.paused=false;
-  rebuildGrid(); unstick(); show("home"); buildRoom(); hud();
+  S.pc.f=S.pc.f||0; VIEW.floor=S.pc.f;
+  if(S.layoutV!==2){ const lost=relayout(); morningSpot(); if(lost.length) setTimeout(()=>toast(`집 구조가 바뀌어 자리가 없는 가구는 팔았어요: ${lost.join(", ")}`,3000),800); }
+  rebuildGrid(); unstick(); show("home"); buildRoom(); renderFloorSw(); hud();
   if(!cont && !S.tutorialDone){ S.tutorialDone=true; MOM.tutorial.forEach((m,i)=>setTimeout(()=>{ if(!S) return; S.msgs.push({text:m,day:1,age:20,clock:CFG.DAY_START+i}); S.unread++; phoneBuzz(); if(i===0) openPhone(true); else if($("#phone").classList.contains("on")) openPhone(true); hud(); },700+i*900)); }
 }
 
