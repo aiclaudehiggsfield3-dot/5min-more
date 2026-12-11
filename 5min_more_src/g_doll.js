@@ -2,21 +2,22 @@
 GAME.register({
   id: "doll", where: "home", name: "인형 눈 붙이기",
   desc: "타이밍 맞춰 눈 붙이기",
-  help: () => "화면을 누르거나 스페이스바를 누르면 위에서 눈이 떨어져요. 점선 자리에 맞추세요. 왼쪽 눈 → 오른쪽 눈 순서. 짝눈이면 불량!",
+  help: () => "시간 제한 없어요. 화면을 누르거나 스페이스바를 누르면 위에서 눈이 떨어져요. 점선 자리에 맞추세요. 왼쪽 눈 → 오른쪽 눈 순서. 짝눈이면 불량! 인형 5개를 만들면 끝나요.",
   start(root, api) {
-    const SEC = api.dollSec, TOL = 30; // 허용 오차 (넓을수록 쉬움)
+    const N = CFG.DOLL.per, TOL = 30; // 허용 오차 (넓을수록 쉬움)
     root.innerHTML = `<div style="background:#fffaf2;border:3px solid #4a2f24;border-radius:6px;padding:8px;box-shadow:5px 5px 0 #c79a72">
       <canvas class="gc" width="760" height="400" style="cursor:pointer"></canvas></div>`;
     const cv = root.querySelector("canvas"), mx = cv.getContext("2d"), W = cv.width, H = cv.height, DX = W/2, FY = 250;
     const KINDS = [["곰","#d9a877","ear"],["토끼","#f7f3ee","bunny"],["고양이","#f2c4a0","cat"],["병아리","#ffe07a","none"],["양","#ffffff","sheep"]];
-    const G = {t: SEC, done: 0, bad: 0, eyes: 0, doll: null, drop: null, flash: 0, msg: "", msgT: 0, speed: 0.75, phase: 0, stack: []};
+    const G = {done: 0, bad: 0, eyes: 0, doll: null, drop: null, flash: 0, msg: "", msgT: 0, speed: 0.75, phase: 0, stack: []};
     function newDoll() {
       const k = api.pick(KINDS);
       G.doll = {k, placed: [], ok: [], x: -200, enter: true, phase: Math.random()*6, amp: 80 + Math.random()*40};
     }
     newDoll();
-    api.pill("time", `${G.t}초`); api.pill("cnt", "완성 0");
-    const tick = setInterval(() => { G.t--; api.pill("time", `${G.t}초`, G.t <= 5); if (G.t <= 0) api.end(result()); }, 1000);
+    // 시간 제한 없음: 인형 N개(완성+불량)를 만들면 한 판 끝
+    api.pill("cnt", `인형 0 / ${N}`); api.pill("ok", "완성 0");
+    const tick = null;
     const result = () => ({eyes: G.eyes, rows: [["완성 인형", `${G.done}개`], ["불량 (짝눈)", `${G.bad}개`], ["붙인 눈 (정상)", `${G.eyes}개`]]});
     function faceX() { const d = G.doll; return d.enter ? d.x : DX + Math.sin(d.phase) * d.amp; }
     function fire() {
@@ -87,7 +88,7 @@ GAME.register({
       const d = G.doll;
       if (d.enter) { d.x += 900 * dt; if (d.x >= DX + Math.sin(d.phase) * d.amp) d.enter = false; }
       else if (!d.leave) d.phase += dt * G.speed;
-      if (d.leave) { d.x = (d.x ?? faceX()) + 1100 * dt; if (d.x > W + 220) { newDoll(); } }
+      if (d.leave) { d.x = (d.x ?? faceX()) + 1100 * dt; if (d.x > W + 220) { if (G.done + G.bad >= N) { api.end(result()); return; } newDoll(); } }
       if (G.drop) {
         G.drop.y += 1800 * dt;
         if (G.drop.y >= FY - 22) {
@@ -97,7 +98,7 @@ GAME.register({
           if (d.placed.length === 2) {
             const good = d.ok[0] && d.ok[1];
             if (good) { G.done++; G.eyes += 2; G.msg = "완성!"; api.sfx.good(); } else { G.bad++; G.msg = "짝눈… 불량"; }
-            G.msgT = .9; api.pill("cnt", `완성 ${G.done}`); G.stack.push(good ? d.k[1] : "#b9aaa0");
+            G.msgT = .9; api.pill("cnt", `인형 ${G.done + G.bad} / ${N}`); api.pill("ok", `완성 ${G.done}`); G.stack.push(good ? d.k[1] : "#b9aaa0");
             G.speed = Math.min(1.5, G.speed + .04);
             setTimeout(() => { d.x = faceX(); d.leave = true; }, 350);
           }
@@ -124,6 +125,6 @@ GAME.register({
       if (G.drop) put(EYE, G.drop.x - 3 * K - 2, G.drop.y - 3 * K - 2);
       if (G.msgT > 0) { mx.font = "45px dazelDS15"; mx.textAlign = "center"; mx.lineWidth = 9; mx.strokeStyle = "#fffaf2"; mx.lineJoin = "round"; mx.strokeText(G.msg, W - 140, 200); mx.fillStyle = G.msg === "완성!" ? "#2f9e5b" : "#d64545"; mx.fillText(G.msg, W - 140, 200); }
     }
-    return { cleanup() { clearInterval(tick); cancelAnimationFrame(raf); window.removeEventListener("keydown", key); }, snapshot: result };
+    return { cleanup() { cancelAnimationFrame(raf); window.removeEventListener("keydown", key); }, snapshot: result };
   }
 });

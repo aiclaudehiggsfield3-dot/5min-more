@@ -21,7 +21,7 @@ const CFG = {
   JOB_TIME_SCALE: 0.6,
   COMFORT: {restDiv:200, restMax:1.5, dollDiv:300, dollMax:1.3, willDiv:40, willMax:6, autoLie:60, autoLieSec:10},
   // 집안일 4개(각 최대 1,500) + 부업 6판(각 최대 1,000) = 12,000원 = 20대 하루 생활비
-  DOLL: {sets:6, eye:100, max:1000, hours:1},   // eye는 정식 모드(30초) 기준. 시연 모드는 시간에 맞춰 올림
+  DOLL: {sets:6, per:5, eye:100, max:1000, hours:1},   // 한 판 = 인형 5개(시간 제한 없음) · 정상 눈 1개 100원 → 5개 다 완성하면 1,000원
   CHORE: {wonPerCoin:75, max:1500, fatigue:-10, hours:1.5},
   XP_LV: [0,8,30,65,115,180,260,360,480],
   RUST: {idle:0.5, xp:15},
@@ -91,6 +91,9 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const fmtClock = m => { const h=Math.floor(m/60), d=h%24, ap = h>=24||d<5 ? "새벽" : d<12 ? "오전" : "오후", h12 = d%12===0 ? 12 : d%12; return `${ap} ${h12}시`; };
 const SEASONS = [["봄","🌸"],["여름","☀️"],["가을","🍂"],["겨울","❄️"]];
 const season = () => SEASONS[(S.day-1)%4];
+// 정식 주소: 저장(localStorage)은 주소마다 따로라 여기 하나로 모은다
+const HOME_URL = "https://aiclaudehiggsfield3-dot.github.io/5min-more/";
+const atHome = () => { try{ return location.hostname==="aiclaudehiggsfield3-dot.github.io" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }catch(e){ return false; } };
 const livingCost = (age=S.age) => CFG.LIVING.find(([a])=>age>=a)[1] + (S.house==="two"?CFG.TWO_ROOM.fee:0);
 const dayTotal = t => t.outside + t.rest + t.idle;
 

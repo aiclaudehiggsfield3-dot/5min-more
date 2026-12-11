@@ -410,6 +410,10 @@ body.fill #app{border-radius:0;box-shadow:none}
 #shop header b{font-size:19px}#shop .smoney{margin-left:0;font-size:16px;padding:1px 6px}
 #shop .clk i{font-size:16px}#shop header .pri{padding:2px 10px}
 
+/* 정식 주소 안내 (다른 주소에서 열었을 때만) */
+.hnote{font-size:12px;text-align:center;margin:0;padding:5px 10px;background:#fff3c4;border:2px solid #4a2f24;border-radius:4px;color:#4a2f24}
+.hnote a{color:#d9603a;font-weight:700}
+
 </style>
 </head>
 <body>
@@ -445,6 +449,7 @@ body.fill #app{border-radius:0;box-shadow:none}
         <button class="big" id="btnDemo"><b>시연 모드</b><small>하루 1분 · 빠르게 나이 들기</small></button>
         <button class="big" id="btnCont"><b>이어하기</b><small></small></button>
       </div>
+      <p class="hnote" id="homeNote" style="display:none">저장은 정식 주소에서만 이어져요 · <a href="https://aiclaudehiggsfield3-dot.github.io/5min-more/" target="_blank" rel="noopener">정식 주소로 가기 ↗</a></p>
       <p class="tnote">PC: WASD/방향키 이동 · E 사용(현관은 꾹) · B 꾸미기 · P 휴대폰 · Esc 일시정지<br>휴대폰: 가로로 돌리고, 바닥·물건을 톡 누르세요</p>
       <button class="fsb" id="btnFs">⛶ 전체 화면</button>
     </div>
@@ -1982,7 +1987,7 @@ const CFG = {
   JOB_TIME_SCALE: 0.6,
   COMFORT: {restDiv:200, restMax:1.5, dollDiv:300, dollMax:1.3, willDiv:40, willMax:6, autoLie:60, autoLieSec:10},
   // 집안일 4개(각 최대 1,500) + 부업 6판(각 최대 1,000) = 12,000원 = 20대 하루 생활비
-  DOLL: {sets:6, eye:100, max:1000, hours:1},   // eye는 정식 모드(30초) 기준. 시연 모드는 시간에 맞춰 올림
+  DOLL: {sets:6, per:5, eye:100, max:1000, hours:1},   // 한 판 = 인형 5개(시간 제한 없음) · 정상 눈 1개 100원 → 5개 다 완성하면 1,000원
   CHORE: {wonPerCoin:75, max:1500, fatigue:-10, hours:1.5},
   XP_LV: [0,8,30,65,115,180,260,360,480],
   RUST: {idle:0.5, xp:15},
@@ -2052,6 +2057,9 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const fmtClock = m => { const h=Math.floor(m/60), d=h%24, ap = h>=24||d<5 ? "새벽" : d<12 ? "오전" : "오후", h12 = d%12===0 ? 12 : d%12; return `${ap} ${h12}시`; };
 const SEASONS = [["봄","🌸"],["여름","☀️"],["가을","🍂"],["겨울","❄️"]];
 const season = () => SEASONS[(S.day-1)%4];
+// 정식 주소: 저장(localStorage)은 주소마다 따로라 여기 하나로 모은다
+const HOME_URL = "https://aiclaudehiggsfield3-dot.github.io/5min-more/";
+const atHome = () => { try{ return location.hostname==="aiclaudehiggsfield3-dot.github.io" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }catch(e){ return false; } };
 const livingCost = (age=S.age) => CFG.LIVING.find(([a])=>age>=a)[1] + (S.house==="two"?CFG.TWO_ROOM.fee:0);
 const dayTotal = t => t.outside + t.rest + t.idle;
 
@@ -3118,7 +3126,7 @@ function finishMinigame(def,res,quit){
     else after=()=>{ show("town"); renderTown(); if(APP.dayEndPending) endDay(); };
   } else {
     if(def.id==="doll"){
-      const base=Math.min(CFG.DOLL.max,(res.eyes||0)*CFG.DOLL.eye*30/M().DOLL_SEC), pay=Math.round(base*dollMul()/10)*10; S.money+=pay; S.today.earned+=pay; S.totalEarned+=pay;
+      const base=Math.min(CFG.DOLL.max,(res.eyes||0)*CFG.DOLL.eye), pay=Math.round(base*dollMul()/10)*10; S.money+=pay; S.today.earned+=pay; S.totalEarned+=pay;
       rows.push(["부업 수입",`+${won(pay)}`+(base>=CFG.DOLL.max?" (한 판 최대)":"")],["남은 재료",`${S.materials} / ${CFG.DOLL.sets}`]); head="부업 끝";
     } else {
       S.choresDone[def.id]=true;
@@ -3234,6 +3242,7 @@ function ending(over){
 
 /* ---------- 타이틀 ---------- */
 function renderTitle(){
+  $("#phone").classList.remove("on"); $("#panel").classList.remove("on"); if(VIEW.menu&&typeof closeMenu==="function") closeMenu();
   const sv=loadSave();
   const tmp=newState("full"); const keep=S; S=tmp; VIEW.mode="home";
   const host=$("#titleRoom"); host.innerHTML=""; const r=$("#room"); const old=r.innerHTML;
@@ -3241,6 +3250,7 @@ function renderTitle(){
   host.innerHTML=r.innerHTML.replace(/ id="[^"]*"/g,""); r.innerHTML=old; VIEW.act=null; VIEW.pcPose="stand"; S=keep;
   $("#titleLogo").innerHTML=logoSVG(330); pxLogo($("#titleLogo svg"), 330);
   $("#btnCont").style.display=sv&&!sv.gameOver?"":"none";
+  $("#homeNote").style.display=atHome()?"none":"";
   if(sv) $("#btnCont").querySelector("small").textContent=`${CFG.MODES[sv.mode].name} · ${sv.age}살 · ${sv.day}일차`;
 }
 function startGame(mode, cont, look){
@@ -5202,21 +5212,22 @@ GAME.register({
 GAME.register({
   id: "doll", where: "home", name: "인형 눈 붙이기",
   desc: "타이밍 맞춰 눈 붙이기",
-  help: () => "화면을 누르거나 스페이스바를 누르면 위에서 눈이 떨어져요. 점선 자리에 맞추세요. 왼쪽 눈 → 오른쪽 눈 순서. 짝눈이면 불량!",
+  help: () => "시간 제한 없어요. 화면을 누르거나 스페이스바를 누르면 위에서 눈이 떨어져요. 점선 자리에 맞추세요. 왼쪽 눈 → 오른쪽 눈 순서. 짝눈이면 불량! 인형 5개를 만들면 끝나요.",
   start(root, api) {
-    const SEC = api.dollSec, TOL = 30; // 허용 오차 (넓을수록 쉬움)
+    const N = CFG.DOLL.per, TOL = 30; // 허용 오차 (넓을수록 쉬움)
     root.innerHTML = `<div style="background:#fffaf2;border:3px solid #4a2f24;border-radius:6px;padding:8px;box-shadow:5px 5px 0 #c79a72">
       <canvas class="gc" width="760" height="400" style="cursor:pointer"></canvas></div>`;
     const cv = root.querySelector("canvas"), mx = cv.getContext("2d"), W = cv.width, H = cv.height, DX = W/2, FY = 250;
     const KINDS = [["곰","#d9a877","ear"],["토끼","#f7f3ee","bunny"],["고양이","#f2c4a0","cat"],["병아리","#ffe07a","none"],["양","#ffffff","sheep"]];
-    const G = {t: SEC, done: 0, bad: 0, eyes: 0, doll: null, drop: null, flash: 0, msg: "", msgT: 0, speed: 0.75, phase: 0, stack: []};
+    const G = {done: 0, bad: 0, eyes: 0, doll: null, drop: null, flash: 0, msg: "", msgT: 0, speed: 0.75, phase: 0, stack: []};
     function newDoll() {
       const k = api.pick(KINDS);
       G.doll = {k, placed: [], ok: [], x: -200, enter: true, phase: Math.random()*6, amp: 80 + Math.random()*40};
     }
     newDoll();
-    api.pill("time", `${G.t}초`); api.pill("cnt", "완성 0");
-    const tick = setInterval(() => { G.t--; api.pill("time", `${G.t}초`, G.t <= 5); if (G.t <= 0) api.end(result()); }, 1000);
+    // 시간 제한 없음: 인형 N개(완성+불량)를 만들면 한 판 끝
+    api.pill("cnt", `인형 0 / ${N}`); api.pill("ok", "완성 0");
+    const tick = null;
     const result = () => ({eyes: G.eyes, rows: [["완성 인형", `${G.done}개`], ["불량 (짝눈)", `${G.bad}개`], ["붙인 눈 (정상)", `${G.eyes}개`]]});
     function faceX() { const d = G.doll; return d.enter ? d.x : DX + Math.sin(d.phase) * d.amp; }
     function fire() {
@@ -5287,7 +5298,7 @@ GAME.register({
       const d = G.doll;
       if (d.enter) { d.x += 900 * dt; if (d.x >= DX + Math.sin(d.phase) * d.amp) d.enter = false; }
       else if (!d.leave) d.phase += dt * G.speed;
-      if (d.leave) { d.x = (d.x ?? faceX()) + 1100 * dt; if (d.x > W + 220) { newDoll(); } }
+      if (d.leave) { d.x = (d.x ?? faceX()) + 1100 * dt; if (d.x > W + 220) { if (G.done + G.bad >= N) { api.end(result()); return; } newDoll(); } }
       if (G.drop) {
         G.drop.y += 1800 * dt;
         if (G.drop.y >= FY - 22) {
@@ -5297,7 +5308,7 @@ GAME.register({
           if (d.placed.length === 2) {
             const good = d.ok[0] && d.ok[1];
             if (good) { G.done++; G.eyes += 2; G.msg = "완성!"; api.sfx.good(); } else { G.bad++; G.msg = "짝눈… 불량"; }
-            G.msgT = .9; api.pill("cnt", `완성 ${G.done}`); G.stack.push(good ? d.k[1] : "#b9aaa0");
+            G.msgT = .9; api.pill("cnt", `인형 ${G.done + G.bad} / ${N}`); api.pill("ok", `완성 ${G.done}`); G.stack.push(good ? d.k[1] : "#b9aaa0");
             G.speed = Math.min(1.5, G.speed + .04);
             setTimeout(() => { d.x = faceX(); d.leave = true; }, 350);
           }
@@ -5324,7 +5335,7 @@ GAME.register({
       if (G.drop) put(EYE, G.drop.x - 3 * K - 2, G.drop.y - 3 * K - 2);
       if (G.msgT > 0) { mx.font = "45px dazelDS15"; mx.textAlign = "center"; mx.lineWidth = 9; mx.strokeStyle = "#fffaf2"; mx.lineJoin = "round"; mx.strokeText(G.msg, W - 140, 200); mx.fillStyle = G.msg === "완성!" ? "#2f9e5b" : "#d64545"; mx.fillText(G.msg, W - 140, 200); }
     }
-    return { cleanup() { clearInterval(tick); cancelAnimationFrame(raf); window.removeEventListener("keydown", key); }, snapshot: result };
+    return { cleanup() { cancelAnimationFrame(raf); window.removeEventListener("keydown", key); }, snapshot: result };
   }
 });
 

@@ -529,7 +529,7 @@ function finishMinigame(def,res,quit){
     else after=()=>{ show("town"); renderTown(); if(APP.dayEndPending) endDay(); };
   } else {
     if(def.id==="doll"){
-      const base=Math.min(CFG.DOLL.max,(res.eyes||0)*CFG.DOLL.eye*30/M().DOLL_SEC), pay=Math.round(base*dollMul()/10)*10; S.money+=pay; S.today.earned+=pay; S.totalEarned+=pay;
+      const base=Math.min(CFG.DOLL.max,(res.eyes||0)*CFG.DOLL.eye), pay=Math.round(base*dollMul()/10)*10; S.money+=pay; S.today.earned+=pay; S.totalEarned+=pay;
       rows.push(["부업 수입",`+${won(pay)}`+(base>=CFG.DOLL.max?" (한 판 최대)":"")],["남은 재료",`${S.materials} / ${CFG.DOLL.sets}`]); head="부업 끝";
     } else {
       S.choresDone[def.id]=true;
@@ -645,6 +645,7 @@ function ending(over){
 
 /* ---------- 타이틀 ---------- */
 function renderTitle(){
+  $("#phone").classList.remove("on"); $("#panel").classList.remove("on"); if(VIEW.menu&&typeof closeMenu==="function") closeMenu();
   const sv=loadSave();
   const tmp=newState("full"); const keep=S; S=tmp; VIEW.mode="home";
   const host=$("#titleRoom"); host.innerHTML=""; const r=$("#room"); const old=r.innerHTML;
@@ -652,6 +653,7 @@ function renderTitle(){
   host.innerHTML=r.innerHTML.replace(/ id="[^"]*"/g,""); r.innerHTML=old; VIEW.act=null; VIEW.pcPose="stand"; S=keep;
   $("#titleLogo").innerHTML=logoSVG(330); pxLogo($("#titleLogo svg"), 330);
   $("#btnCont").style.display=sv&&!sv.gameOver?"":"none";
+  $("#homeNote").style.display=atHome()?"none":"";
   if(sv) $("#btnCont").querySelector("small").textContent=`${CFG.MODES[sv.mode].name} · ${sv.age}살 · ${sv.day}일차`;
 }
 function startGame(mode, cont, look){

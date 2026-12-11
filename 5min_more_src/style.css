@@ -394,3 +394,7 @@ body.fill #app{border-radius:0;box-shadow:none}
 #shop header b,#shop header .pri,#shop .clk,#shop .clk small{white-space:nowrap}
 #shop header b{font-size:19px}#shop .smoney{margin-left:0;font-size:16px;padding:1px 6px}
 #shop .clk i{font-size:16px}#shop header .pri{padding:2px 10px}
+
+/* 정식 주소 안내 (다른 주소에서 열었을 때만) */
+.hnote{font-size:12px;text-align:center;margin:0;padding:5px 10px;background:#fff3c4;border:2px solid #4a2f24;border-radius:4px;color:#4a2f24}
+.hnote a{color:#d9603a;font-weight:700}
