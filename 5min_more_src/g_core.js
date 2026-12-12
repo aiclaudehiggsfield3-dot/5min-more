@@ -81,7 +81,7 @@ function newState(mode){
 
 /* ---- 저장 (try/catch) ---- */
 const SAVE_KEY = "fiveMinMore.save.v1";
-function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function save(){ try{ localStorage.setItem(S&&S.mode==="demo"?SAVE_KEY+".demo":SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function loadSave(){ try{ const t=localStorage.getItem(SAVE_KEY); return t?JSON.parse(t):null; }catch(e){ return null; } }
 function clearSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
 

@@ -48,6 +48,7 @@ function toast(t,ms=1800){ const el=$("#toast"); el.textContent=t; el.classList.
 /* ---------- 시간 흐름 ---------- */
 function advance(min, where){
   if(min<=0) return;
+  if(S.mode==="demo"&&S.demoHold) return;
   S.clock+=min;
   if(where==="out") S.today.outside+=min;
   else if(S.fatigue>CFG.REST_LINE) S.today.rest+=min; else S.today.idle+=min;
@@ -128,7 +129,7 @@ function openItemMenu(p){
   if(p.id==="TVSET") acts=["tv"];
   const btn=a=>{
     let dis="", note="";
-    if(CHORES[a]&&S.choresDone[a]){dis="disabled";note="오늘은 이미 했어요";}
+    if(CHORES[a]&&S.choresDone[a]&&!isDemo()){dis="disabled";note="오늘은 이미 했어요";}
     if(a==="doll"&&S.materials<=0){dis="disabled";note="오늘 재료 소진";}
     if(a==="tv"&&!hasSofa()){dis="disabled";note="소파가 있어야 편히 봐요";}
     if(p.seize){dis="disabled";note="압류 딱지가 붙어 있어요";}
@@ -268,8 +269,8 @@ function renderSurf(b){
   const card=(kind,x)=>{ const own=(kind==="wp"?S.ownWp:S.ownFl).includes(x.id), cur=(kind==="wp"?S.wp:S.fl)===x.id, price=(x.price||0)*100;
     const sv = kind==="wp" ? surfSVG(x.id==="AUTO"?{col:"#f7ecdc"}:x, fl, 86, 64) : surfSVG(wpCur.id==="AUTO"?{col:"#f7ecdc"}:wpCur, x.id==="AUTO"?{col:"#e8cfa6",pat:"plank"}:x, 86, 64);
     return `<button class="card s ${cur?"on":""}" data-surf="${kind}:${x.id}">${sv}<b>${x.name}</b><span>${cur?"사용 중":own?"적용하기":won(price)}</span></button>`; };
-  const nx=HOUSE_ORDER[HOUSE_ORDER.indexOf(S.house)+1], X=nx&&CFG.EXPAND[nx], can=X&&S.level>=X.lv, curFee=CFG.EXPAND[S.house]?.fee||0;
-  b.innerHTML=`<div class="exp ${nx?"":"done"}"><b>🏠 ${nx?HOUSES[nx].name+"(으)로 이사":"2층집 완성"}</b><small>${nx?`Lv.${X.lv} 이상 · ${won(X.price)} · 관리비 하루 ${won(X.fee)} · ${X.note}`:`가장 큰 집이에요 · 관리비 하루 ${won(curFee)}`}</small>
+  const nx=HOUSE_ORDER[HOUSE_ORDER.indexOf(S.house)+1], X=nx&&CFG.EXPAND[nx], can=X&&(isDemo()||S.level>=X.lv), curFee=CFG.EXPAND[S.house]?.fee||0;
+  b.innerHTML=`<div class="exp ${nx?"":"done"}"><b>🏠 ${nx?HOUSES[nx].name+"(으)로 이사":"2층집 완성"}</b><small>${nx?`${isDemo()?"시연: 바로 가능 · 원래 ":""}Lv.${X.lv} 이상 · ${won(X.price)} · 관리비 하루 ${won(X.fee)} · ${X.note}`:`가장 큰 집이에요 · 관리비 하루 ${won(curFee)}`}</small>
       ${nx?`<button data-expand ${can?"":"disabled"}>${can?"이사하기":"Lv."+X.lv+" 필요"}</button>`:""}</div>
     <h5>벽지</h5><div class="cards">${WALLPAPERS.map(x=>card("wp",x)).join("")}</div>
     <h5>바닥</h5><div class="cards">${FLOORS.map(x=>card("fl",x)).join("")}</div>`;
@@ -277,7 +278,7 @@ function renderSurf(b){
 function tplHave(id){ return S.placed.some(p=>p.id===id&&!p.seize); }
 function renderTpl(b){
   b.innerHTML=TEMPLATES.map(t=>{
-    const done=S.templatesDone.find(d=>d.id===t.id), locked=t.need&&!S.templatesDone.some(d=>d.id===t.need);
+    const done=S.templatesDone.find(d=>d.id===t.id), locked=!isDemo()&&t.need&&!S.templatesDone.some(d=>d.id===t.need);
     const total=t.items.reduce((s,id)=>s+priceOf(id,"BSC"),0), n=t.items.filter(tplHave).length;
     return `<div class="tpl ${done?"done":""} ${locked?"lock":""}"><header><b>${t.name}</b><span>${done?`완성 ✓ ${done.startAge}→${done.endAge}세`:locked?`🔒 ${TEMPLATES.find(x=>x.id===t.need).name} 완성 후`:`${n}/${t.items.length}`}</span></header>
       <small>대략 ${won(total)}${t.two?" · 투룸 이상 필요":""}</small>
@@ -302,7 +303,7 @@ function buySurf(k,id){
   buildRoom(); renderShop(); toast(`${x.name} 적용`);
 }
 function expandHouse(){
-  const nx=HOUSE_ORDER[HOUSE_ORDER.indexOf(S.house)+1], X=nx&&CFG.EXPAND[nx]; if(!X||S.level<X.lv) return;
+  const nx=HOUSE_ORDER[HOUSE_ORDER.indexOf(S.house)+1], X=nx&&CFG.EXPAND[nx]; if(!X||(!isDemo()&&S.level<X.lv)) return;
   if(S.money<X.price) return toast("돈이 부족해요");
   S.money-=X.price; S.today.spent+=X.price; S.house=nx; VIEW.ghost=null; VIEW.sel=null;
   const lost=relayout(true); VIEW.floor=0;
@@ -442,7 +443,7 @@ function rotateSel(){
 function checkTemplates(){
   TEMPLATES.forEach(t=>{
     if(S.templatesDone.some(d=>d.id===t.id)) return;
-    if(t.need&&!S.templatesDone.some(d=>d.id===t.need)) return;
+    if(!isDemo()&&t.need&&!S.templatesDone.some(d=>d.id===t.need)) return;
     if(t.two&&S.house==="one") return;
     if(!t.items.every(tplHave)) return;
     const st=S.tplStart[t.id]||{day:1,age:20};
@@ -503,11 +504,11 @@ function goHome(){
   const dt=HOUSES[S.house].floors[0].door.tiles[0]; S.pc={x:(dt[0]+.5)*TILE,y:0.75,f:0}; VIEW.floor=0; VIEW.pcFace="front"; show("home"); rebuildGrid(); unstick(); buildRoom();
   if(APP.dayEndPending) endDay();
 }
-const tierOf = id => tierOfStat(S.stats[JOBS[id].stat]);
+const tierOf = id => isDemo()?3:tierOfStat(S.stats[JOBS[id].stat]);
 function renderTown(){
   const closed=S.clock>=CFG.CLOSE;
   $("#townJobs").innerHTML=Object.entries(JOBS).map(([id,j])=>{
-    const lock=S.level<j.lv, ut=tierOf(id), t=Math.min(S.tierPick[id]||ut,ut), mul=CFG.TIER_MUL[t-1];
+    const lock=!isDemo()&&S.level<j.lv, ut=tierOf(id), t=Math.min(S.tierPick[id]||ut,ut), mul=CFG.TIER_MUL[t-1];
     const lo=Math.round(j.base*mul*0.5/1000)*1000, hi=Math.round(j.base*mul*1.5/1000)*1000;
     const tiers=MG[id]?.tiers||["T1","T2","T3"];
     return `<div class="job ${lock?"lock":""} ${closed?"closed":""}" data-job="${id}">
@@ -597,6 +598,7 @@ function finishMinigame(def,res,quit){
     rows.push(["흐른 시간",`${(m.added/60).toFixed(1)}시간`]);
     after=()=>{ show("home"); buildRoom(); if(APP.dayEndPending) endDay(); };
   }
+  if(APP.demoBack){ const a0=after; after=()=>{ APP.demoBack=false; if(APP.dayEndPending) return a0(); show("home"); buildRoom(); renderFloorSw(); hud(); openDemo(); }; }
   APP.mg=null;
   modal(`<h3>${head}</h3>${grade?`<div class="grade">${grade}</div>`:""}${extra}<div class="rows">${rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join("")}</div>`,[["확인",after]],"res "+(m.kind==="job"?"cold":""));
   hud();
@@ -713,12 +715,13 @@ function renderTitle(){
   if(sv) $("#btnCont").querySelector("small").textContent=`${CFG.MODES[sv.mode].name} · ${sv.age}살 · ${sv.day}일차`;
 }
 function startGame(mode, cont, look){
-  if(cont){ S=loadSave(); if(!S) return; } else { S=newState(mode); if(look) S.look=look; clearSave(); }
+  if(cont){ S=loadSave(); if(!S) return; } else { S=newState(mode); if(look) S.look=look; if(mode==="demo") demoInit(); else clearSave(); }
   try{ AC=AC||new AudioContext(); }catch(e){}
   VIEW.mode="home"; VIEW.act=null; VIEW.path=null; APP.dayEndPending=false; APP.blocking=0; APP.paused=false;
   S.pc.f=S.pc.f||0; VIEW.floor=S.pc.f;
   if(S.layoutV!==2){ const lost=relayout(); morningSpot(); if(lost.length) setTimeout(()=>toast(`집 구조가 바뀌어 자리가 없는 가구는 팔았어요: ${lost.join(", ")}`,3000),800); }
   rebuildGrid(); unstick(); show("home"); buildRoom(); renderFloorSw(); hud();
+  $("#btnDemoMenu").style.display=isDemo()?"":"none"; if(isDemo()&&!cont) setTimeout(()=>{ if(isDemo()&&APP.screen==="home") openDemo(); },600);
   if(!cont && !S.tutorialDone){ S.tutorialDone=true; MOM.tutorial.forEach((m,i)=>setTimeout(()=>{ if(!S) return; S.msgs.push({text:m,day:1,age:20,clock:CFG.DAY_START+i}); S.unread++; phoneBuzz(); if(i===0) openPhone(true); else if($("#phone").classList.contains("on")) openPhone(true); hud(); },700+i*900)); }
 }
 
@@ -789,6 +792,7 @@ function boot(){
   $("#btnPhone").onclick=()=>openPhone();
   $("#phClose").onclick=()=>openPhone(false);
   $("#btnDeco").onclick=()=>toggleDecorate();
+  $("#btnDemoMenu").onclick=()=>openDemo();
   $("#gQuit").onclick=()=>APP.mgQuit&&APP.mgQuit();
   $("#btnFull").onclick=()=>openMake("full");
   $("#btnDemo").onclick=()=>openMake("demo");

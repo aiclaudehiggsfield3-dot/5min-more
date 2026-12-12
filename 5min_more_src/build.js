@@ -1,5 +1,5 @@
 const fs=require('fs'),D=__dirname;
-const js=['lib_furn.js','g_room.js','g_core.js','g_view.js','g_ui.js','g_intro.js','g_pix.js','minigames_p.js','g_doll.js'].map(f=>`/* ===== ${f} ===== */\n`+fs.readFileSync(D+'/'+f,'utf8')).join('\n')+'\nboot();\n';
+const js=['lib_furn.js','g_room.js','g_core.js','g_view.js','g_ui.js','g_intro.js','g_pix.js','minigames_p.js','g_doll.js','g_demo.js'].map(f=>`/* ===== ${f} ===== */\n`+fs.readFileSync(D+'/'+f,'utf8')).join('\n')+'\nboot();\n';
 fs.writeFileSync(D+'/all.js',js);
 let h=fs.readFileSync(D+'/shell.html','utf8');
 h=h.replace('/*__CSS__*/',()=>fs.readFileSync(D+'/style.css','utf8')).replace('/*__JS__*/',()=>js);

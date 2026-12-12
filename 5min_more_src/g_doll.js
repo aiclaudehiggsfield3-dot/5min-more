@@ -20,6 +20,8 @@ GAME.register({
     const tick = null;
     const result = () => ({eyes: G.eyes, rows: [["완성 인형", `${G.done}개`], ["불량 (짝눈)", `${G.bad}개`], ["붙인 눈 (정상)", `${G.eyes}개`]]});
     function faceX() { const d = G.doll; return d.enter ? d.x : DX + Math.sin(d.phase) * d.amp; }
+    // 자동 녹화(시연 영상)용: 지금 인형 위치를 읽기만 한다
+    APP.dollPeek = () => { const d = G.doll; return {DX, W, fx: faceX(), busy: !d || d.enter || d.leave || !!G.drop || d.placed.length >= 2, target: d.placed.length === 0 ? -40 : 40, phase: d.phase, amp: d.amp, speed: G.speed}; };
     function fire() {
       const d = G.doll; if (!d || d.enter || d.leave || G.drop || d.placed.length >= 2) return;
       G.drop = {y: 40, x: DX}; api.sfx.tone(700, .05, "sine", .04, 500);
@@ -125,6 +127,6 @@ GAME.register({
       if (G.drop) put(EYE, G.drop.x - 3 * K - 2, G.drop.y - 3 * K - 2);
       if (G.msgT > 0) { mx.font = "45px dazelDS15"; mx.textAlign = "center"; mx.lineWidth = 9; mx.strokeStyle = "#fffaf2"; mx.lineJoin = "round"; mx.strokeText(G.msg, W - 140, 200); mx.fillStyle = G.msg === "완성!" ? "#2f9e5b" : "#d64545"; mx.fillText(G.msg, W - 140, 200); }
     }
-    return { cleanup() { cancelAnimationFrame(raf); window.removeEventListener("keydown", key); }, snapshot: result };
+    return { cleanup() { cancelAnimationFrame(raf); window.removeEventListener("keydown", key); APP.dollPeek = null; }, snapshot: result };
   }
 });

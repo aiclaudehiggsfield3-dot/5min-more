@@ -403,3 +403,50 @@ body.fill #app{border-radius:0;box-shadow:none}
 #floorSw button{font-family:"Do Hyeon";font-size:17px;padding:4px 12px;border:2.5px solid var(--line);border-radius:12px;background:var(--cream);color:var(--line);box-shadow:0 3px 0 #c79a72;cursor:pointer}
 #floorSw button.on{background:#ffd98a}
 #labG .rlab text{paint-order:stroke;stroke:rgba(255,250,240,.7);stroke-width:5px}
+/* ===== 시연 모드 ===== */
+#btnDemoMenu{min-height:42px;font-size:17px;padding:2px 13px;margin-right:6px;background:linear-gradient(#ffd6e4,#ffb9d0);color:var(--ink)}
+#panel.demoP{width:936px;max-height:526px;padding:10px 12px 10px;background:radial-gradient(circle at 12px 12px,rgba(214,170,130,.16) 2px,transparent 2.5px) 0 0/22px 22px,var(--cream)}
+#panel.demoP .mx{top:9px;right:10px}
+.dmHd{display:flex;align-items:center;gap:6px;margin:0 34px 6px 0}
+.dmHd h4{font-size:22px;margin:0 6px 0 0;background:var(--peach);color:#fff;padding:2px 14px 3px;border-radius:999px;border:2.5px solid var(--ink);box-shadow:0 3px 0 var(--peachD);text-shadow:0 2px 0 var(--peachD)}
+.ck{display:inline-block;font-style:normal;font-size:11.5px;line-height:1;padding:3px 7px 4px;border-radius:999px;border:1.5px solid #d9bd9c;background:#fffdf8;color:var(--sub);white-space:nowrap}
+.ck.d{background:var(--ink);border-color:var(--ink);color:#fff}
+.ck.g{font-size:12.5px;padding:4px 9px 5px;background:#fff;border-color:#e7cfb2;color:var(--ink)}
+.dmHold{margin-left:auto;min-height:0;padding:4px 12px;font-size:14px;border-radius:999px;background:#fff1c9}
+.dmHold.run{background:#d9f3e4}
+.dmGrid{display:grid;grid-template-columns:1.36fr 1fr;gap:6px}
+.dmSec{border:2.5px solid var(--ink);border-radius:14px;padding:5px 8px 6px;background:#fffdf8;box-shadow:0 3px 0 rgba(74,47,32,.18)}
+.dmSec h5{font-size:16px;margin:-5px -8px 5px;padding:5px 10px 4px;border-radius:11px 11px 0 0;border-bottom:2px solid var(--ink)}
+.dmSec h5 small{font-size:11px;font-weight:normal;color:var(--sub);margin-left:5px}
+.dmSec.out h5{background:#dce9f7}.dmSec.in h5{background:#ffe6cc}.dmSec.hs h5{background:#d8f0e0}.dmSec.ex h5{background:#fde0ea}
+.dmIc{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;border:2px solid var(--ink);font-style:normal;font-size:19px;background:#fff3df}
+.dmIc.s{width:28px;height:28px;font-size:16px;border-radius:8px}
+.dmTx{flex:1;display:flex;flex-direction:column;gap:2px;line-height:1.15}
+.dmTx b{font-size:15.5px;font-weight:400;font-family:"Do Hyeon"}
+.dmTx span{font-size:11px;color:var(--sub);display:flex;gap:3px;flex-wrap:wrap}
+.dmHome .dmTx span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dmJob,.dmHome{display:flex;align-items:center;gap:7px;padding:3px 0;border-top:1.5px dashed #ecd9bf}
+.dmJob:nth-of-type(1),.dmHome:nth-of-type(1){border-top:0}
+.dmSec button{min-height:0;line-height:1.1;border-width:2px;transition:transform .08s}
+.dmSec button:hover{transform:translateY(-1px)}
+.dmT{width:74px;padding:2px 2px 3px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.dmT i{font-style:normal;font-size:11px;color:#e3a21a;letter-spacing:-1px;text-shadow:0 1px 0 rgba(74,47,32,.25)}
+.dmT b{font-size:14px;font-weight:400;font-family:"Do Hyeon"}.dmT small{font-size:10px;color:var(--sub)}
+.dmT.t1{background:#fffaf2}.dmT.t2{background:#e3f5ea}.dmT.t3{background:#fff0c4}
+.dmGo{padding:5px 11px;font-size:13.5px;border-radius:999px;background:var(--peach);color:#fff;box-shadow:0 3px 0 var(--peachD)}
+.dmRowB{display:flex;align-items:stretch;gap:5px}
+.dmArr{align-self:center;font-style:normal;color:#3f9d63;font-size:18px;text-shadow:0 1px 0 #fff}
+.dmHouse{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 3px;border-radius:12px;background:#fbfffc}
+.dmHouse i{font-style:normal;font-size:24px;line-height:1.1}.dmHouse b{font-size:15px;font-weight:400;font-family:"Do Hyeon"}.dmHouse small{font-size:10.5px;color:var(--sub)}
+.dmHouse.on{background:#c9ecd6;box-shadow:0 0 0 3px #7cc99a inset}
+.dmHouse .now{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10px;background:#3f9d63;color:#fff;padding:1px 6px 2px;border-radius:999px;white-space:nowrap}
+.dmEx{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 3px;border-radius:12px;background:#fffafc}
+.dmEx b{font-size:15px;font-weight:400;font-family:"Do Hyeon"}.dmEx b small{font-size:10px;color:var(--sub)}
+.dmEx .sw{display:flex;gap:2px;height:13px}.dmEx .sw i{display:block;flex:none;width:13px;height:13px;min-height:0;padding:0;border-radius:4px;border:1.5px solid var(--ink)}
+.dmEx>small{font-size:10px;color:var(--sub);text-align:center}
+.dmFt{display:flex;align-items:center;gap:8px;margin-top:6px}
+.dmTpl{flex:1;display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:12.5px;background:#fff;border:2px dashed #dcc2a2;border-radius:12px;padding:4px 9px}
+.dmTpl b{font-weight:400;font-family:"Do Hyeon";font-size:14px;margin-right:2px}.dmTpl em{font-style:normal;background:#f8ead6;border-radius:7px;padding:1px 6px}
+.dmTpl em small{font-size:10px;color:var(--sub)}.dmTpl>i{font-style:normal;color:var(--sub)}.dmTpl>small{font-size:10.5px;color:var(--sub);margin-left:auto}
+.dmTools{display:flex;gap:5px}.dmTools button{min-height:0;padding:7px 12px;font-size:14.5px;border-radius:12px;background:#fff;box-shadow:0 3px 0 rgba(74,47,32,.25)}
+.dmTools button:last-child{background:#ece4ff}
