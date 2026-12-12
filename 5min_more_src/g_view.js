@@ -435,9 +435,9 @@ function drawGrid(){
   const {W,D}=dims(); let s="";
   for(let x=0;x<=W+1e-6;x+=TILE){const a=P2S(x,0),b=P2S(x,D);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;}
   for(let y=0;y<=D+1e-6;y+=TILE){const a=P2S(0,y),b=P2S(W,y);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;}
-  let lab=""; floorDef().rooms.forEach(([n,x,y,w,d])=>{ const [px,py]=P2S(x+w/2,y+d/2); lab+=`<text x="${px.toFixed(0)}" y="${py.toFixed(0)}">${n}</text>`; });
+  const ctm=VIEW.svg&&VIEW.svg.getScreenCTM(), k=Math.max(.2,(ctm?Math.hypot(ctm.a,ctm.b):1)/(APP.scale||1)), U=1/k; let lab=""; floorDef().rooms.forEach(([n,x,y,w,d])=>{ const [px,py]=P2S(x+w/2,y+d-Math.min(0.32,d*0.15)), tw=(n.length*12+14)*U, th=19*U; lab+=`<g transform="translate(${px.toFixed(0)},${py.toFixed(0)})"><rect x="${-tw/2}" y="${-th/2}" width="${tw}" height="${th}" rx="${th/2}" fill="rgba(255,248,236,.9)" stroke="rgba(138,90,60,.6)" stroke-width="${1.4*U}"/><text y="${4.6*U}" font-size="${13*U}">${n}</text></g>`; });
   g.innerHTML=`<g stroke="rgba(120,80,50,.22)" stroke-width="1.2">${s}</g>`;
-  const lg=$("#labG"); if(lg) lg.innerHTML=`<g class="rlab" font-family="Do Hyeon" font-size="24" fill="rgba(110,70,45,.7)" text-anchor="middle" pointer-events="none">${lab}</g>`;
+  const lg=$("#labG"); if(lg) lg.innerHTML=`<g class="rlab" font-family="Do Hyeon" font-size="15" fill="#6e462d" text-anchor="middle" pointer-events="none">${lab}</g>`;
 }
 function applyRoomFx(){
   const c=comfort(), host=$("#room"), seized=S.dust.length;

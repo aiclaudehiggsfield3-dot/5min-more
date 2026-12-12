@@ -41,7 +41,7 @@ button.pri{background:var(--peach);color:#fff;border-color:var(--peachD);box-sha
 
 /* ---------- 타이틀 ---------- */
 #scrTitle{background:linear-gradient(#fde9d6,#f7d9c0)}
-#titleRoom{position:absolute;left:-30px;top:20px;width:620px;height:520px;opacity:.95}
+#titleRoom{position:absolute;left:-4px;top:4px;width:600px;height:490px;opacity:.95}
 #titleRoom svg{width:100%;height:100%}
 .tbox{position:absolute;right:34px;top:40px;width:360px;display:flex;flex-direction:column;gap:14px;align-items:stretch}
 .logo{text-align:center;background:var(--cream);border:3px solid var(--line);border-radius:22px;padding:16px 12px 12px;box-shadow:0 5px 0 #c79a72;position:relative}
@@ -52,7 +52,7 @@ button.pri{background:var(--peach);color:#fff;border-color:var(--peachD);box-sha
 .tbtns{display:flex;flex-direction:column;gap:9px}
 button.big{display:flex;flex-direction:column;align-items:center;padding:8px 12px;min-height:58px}
 button.big b{font-family:"dazelDS15";font-weight:400;font-size:22px}button.big small{font-size:12.5px;opacity:.85}
-.tnote{font-size:12px;color:var(--sub);text-align:center;margin:0}
+.tnote{font-size:12px;color:var(--sub);text-align:center;margin:0;line-height:1.55}.tnote span{display:block;white-space:nowrap}.tnote b{font-weight:400;color:var(--ink);background:#f6e3cc;border-radius:4px;padding:0 4px;margin-right:4px}
 .fsb{align-self:center;min-height:32px;font-size:13px;padding:2px 12px}
 
 /* ---------- 집 ---------- */
@@ -379,7 +379,10 @@ img.pxs{image-rendering:pixelated;opacity:0;transition:opacity .12s}img.pxs.rdy{
 .seg button,.hairb,.mkBtns button,.mkFoot button{border-radius:4px!important}
 .sw{border-radius:0;box-shadow:3px 3px 0 #c79a72}
 .sw.on{outline:4px solid var(--peachD);outline-offset:2px}
-#mkPrev{background:linear-gradient(transparent 82%,#f1dcc4 82% 90%,transparent 90%) 50% 0/60% 100% no-repeat}
+#mkPrev{position:relative;background:none}
+#mkPrev::before{content:"";position:absolute;left:50%;bottom:10%;width:190px;height:22px;transform:translateX(-50%);background:linear-gradient(#ecd7bb 0 0) 50% 0/150px 4px no-repeat,linear-gradient(#ecd7bb 0 0) 50% 4px/182px 14px no-repeat,linear-gradient(#ecd7bb 0 0) 50% 18px/150px 4px no-repeat;z-index:0}
+#mkPrev img{position:relative;z-index:1}
+#mkOpts .mkRow{flex:1}
 #opLogo{border-radius:4px;border-width:4px;box-shadow:6px 6px 0 #c79a72}
 .logoSvg image{image-rendering:pixelated}
 
@@ -465,6 +468,22 @@ body.fill #app{border-radius:0;box-shadow:none}
 .dmTpl em small{font-size:10px;color:var(--sub)}.dmTpl>i{font-style:normal;color:var(--sub)}.dmTpl>small{font-size:10.5px;color:var(--sub);margin-left:auto}
 .dmTools{display:flex;gap:5px}.dmTools button{min-height:0;padding:7px 12px;font-size:14.5px;border-radius:12px;background:#fff;box-shadow:0 3px 0 rgba(74,47,32,.25)}
 .dmTools button:last-child{background:#ece4ff}
+/* ===== 다듬기 (2026-12-12) ===== */
+.msg{grid-template-columns:32px minmax(0,1fr) auto}
+.msg time{white-space:nowrap;padding-bottom:2px}
+#phBody{scrollbar-width:thin;scrollbar-color:#8ea6bd transparent}
+#phBody::-webkit-scrollbar{width:6px}#phBody::-webkit-scrollbar-thumb{background:#8ea6bd;border-radius:3px}
+#shopTabs{grid-template-columns:repeat(6,1fr);gap:4px}
+#shopTabs button{min-height:40px;font-size:16px}
+#shopTabs button small{font-size:10px;letter-spacing:-.3px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#labG .rlab text{stroke:none}
+#titleRoom{left:max(-4px,calc((100% - 994px) / 2))}
+.tnote{font-size:11.5px}
+.job.lock{opacity:1;background:#f4eff8}.job.lock h4{opacity:.75}
+.lkBox{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:2px dashed #c9b8dc;border-radius:12px;margin-top:4px;color:#7d6c93;text-align:center}
+.lkBox i{font-style:normal;font-size:30px;line-height:1}.lkBox b{font-family:"dazelDS15";font-weight:400;font-size:20px;color:var(--ink)}
+.lkBox small{font-size:12px}.lkBox span{font-size:11px;background:#fff;border-radius:999px;padding:2px 9px;margin-top:3px}
+.th p{flex:none;margin-right:auto;font-size:12px;background:rgba(255,250,240,.9);border:2px solid rgba(74,47,36,.25);border-radius:999px;padding:2px 10px}
 
 </style>
 </head>
@@ -502,7 +521,7 @@ body.fill #app{border-radius:0;box-shadow:none}
         <button class="big" id="btnCont"><b>이어하기</b><small></small></button>
       </div>
       <p class="hnote" id="homeNote" style="display:none">저장은 정식 주소에서만 이어져요 · <a href="https://aiclaudehiggsfield3-dot.github.io/5min-more/" target="_blank" rel="noopener">정식 주소로 가기 ↗</a></p>
-      <p class="tnote">PC: WASD/방향키 이동 · E 사용(현관은 꾹) · B 꾸미기 · P 휴대폰 · Esc 일시정지<br>휴대폰: 가로로 돌리고, 바닥·물건을 톡 누르세요</p>
+      <p class="tnote"><span><b>PC</b>WASD 이동 · E 사용(현관은 꾹) · B 꾸미기 · P 휴대폰 · Esc 일시정지</span><span><b>휴대폰</b>가로로 돌리고, 바닥이나 물건을 톡 누르세요</span></p>
       <button class="fsb" id="btnFs">⛶ 전체 화면</button>
     </div>
   </section>
@@ -2077,7 +2096,7 @@ const JOBS = {
 };
 const STATS = {
   hand:{name:"손재주",job:"store"}, road:{name:"길눈",job:"delivery"},
-  focus:{name:"집중",job:"parcel"}, stamina:{name:"체력",job:"subway",eff:"일할 때 피로 -2/포인트"},
+  focus:{name:"집중",job:"parcel"}, stamina:{name:"체력",job:"subway",eff:"포인트당 피로 −2"},
 };
 // 집안일 (미니게임 프로토타입의 집 게임 4종) — 하루 한 번씩
 const CHORES = {
@@ -2650,9 +2669,9 @@ function drawGrid(){
   const {W,D}=dims(); let s="";
   for(let x=0;x<=W+1e-6;x+=TILE){const a=P2S(x,0),b=P2S(x,D);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;}
   for(let y=0;y<=D+1e-6;y+=TILE){const a=P2S(0,y),b=P2S(W,y);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;}
-  let lab=""; floorDef().rooms.forEach(([n,x,y,w,d])=>{ const [px,py]=P2S(x+w/2,y+d/2); lab+=`<text x="${px.toFixed(0)}" y="${py.toFixed(0)}">${n}</text>`; });
+  const ctm=VIEW.svg&&VIEW.svg.getScreenCTM(), k=Math.max(.2,(ctm?Math.hypot(ctm.a,ctm.b):1)/(APP.scale||1)), U=1/k; let lab=""; floorDef().rooms.forEach(([n,x,y,w,d])=>{ const [px,py]=P2S(x+w/2,y+d-Math.min(0.32,d*0.15)), tw=(n.length*12+14)*U, th=19*U; lab+=`<g transform="translate(${px.toFixed(0)},${py.toFixed(0)})"><rect x="${-tw/2}" y="${-th/2}" width="${tw}" height="${th}" rx="${th/2}" fill="rgba(255,248,236,.9)" stroke="rgba(138,90,60,.6)" stroke-width="${1.4*U}"/><text y="${4.6*U}" font-size="${13*U}">${n}</text></g>`; });
   g.innerHTML=`<g stroke="rgba(120,80,50,.22)" stroke-width="1.2">${s}</g>`;
-  const lg=$("#labG"); if(lg) lg.innerHTML=`<g class="rlab" font-family="dazelDS15" font-size="24" fill="rgba(110,70,45,.7)" text-anchor="middle" pointer-events="none">${lab}</g>`;
+  const lg=$("#labG"); if(lg) lg.innerHTML=`<g class="rlab" font-family="dazelDS15" font-size="15" fill="#6e462d" text-anchor="middle" pointer-events="none">${lab}</g>`;
 }
 function applyRoomFx(){
   const c=comfort(), host=$("#room"), seized=S.dust.length;
@@ -3015,7 +3034,8 @@ function toggleDecorate(on){
 }
 function renderShop(){
   if(VIEW.mode!=="decorate") return;
-  $("#shopTabs").innerHTML=CATS.map(([k,i,n])=>`<button data-cat="${k}" class="${VIEW.cat===k?"on":""}" title="${n}">${i}<small>${n}</small></button>`).join("");
+  const SHORT={desk:"수납",sofa:"소파·의자",bath:"욕실·현관",study:"서재",surf:"바닥·벽지"};
+  $("#shopTabs").innerHTML=CATS.map(([k,i,n])=>`<button data-cat="${k}" class="${VIEW.cat===k?"on":""}" title="${n}">${i}<small>${SHORT[k]||n}</small></button>`).join("");
   const b=$("#shopBody");
   if(VIEW.cat==="surf") return renderSurf(b);
   if(VIEW.cat==="tpl") return renderTpl(b);
@@ -3283,7 +3303,7 @@ function renderTown(){
     return `<div class="job ${lock?"lock":""} ${closed?"closed":""}" data-job="${id}">
       <div class="bld">${pxSVGImg(buildingSVG(id,closed),0,62,2)}</div>
       <h4>${j.icon} ${j.name}</h4>
-      ${lock?`<p class="lk">🔒 Lv.${j.lv}부터</p>`:`<p>${won(lo)} ~ ${won(hi)}</p><small>피로 +${Math.max(10,j.fat-2*S.stats.stamina)} · ${j.hours}시간 · ${STATS[j.stat].name} ${S.stats[j.stat]}</small>
+      ${lock?`<div class="lkBox"><i>🔒</i><b>Lv.${j.lv}부터</b><small>레벨이 오르면 열려요</small><span>기본 일당 ${won(j.base)} · ${j.hours}시간</span></div>`:`<p>${won(lo)} ~ ${won(hi)}</p><small>피로 +${Math.max(10,j.fat-2*S.stats.stamina)} · ${j.hours}시간 · ${STATS[j.stat].name} ${S.stats[j.stat]}</small>
       <div class="tchL">숙련도 <span title="능력치를 올리면 열려요. 숙련 = ${STATS[j.stat].name} ${CFG.TIER_AT[1]}, 베테랑 = ${CFG.TIER_AT[2]}">ⓘ</span></div>
       <div class="tch">${[1,2,3].map(k=>`<button data-tier="${id}:${k}" class="${k===t?"on":""}" ${k>ut?"disabled":""} title="${k>ut?`${STATS[j.stat].name} ${CFG.TIER_AT[k-1]} 필요`:tiers[k-1]}"><i>${RANK_STAR[k-1]}</i>${k>ut?"🔒":RANK[k-1]}</button>`).join("")}</div>
       <small class="tchN">${t===1?"기본 난이도 · 기본 일당":`일당 ×${mul} · 대신 더 어려워요`}</small>

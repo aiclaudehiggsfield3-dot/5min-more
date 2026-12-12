@@ -246,7 +246,8 @@ function toggleDecorate(on){
 }
 function renderShop(){
   if(VIEW.mode!=="decorate") return;
-  $("#shopTabs").innerHTML=CATS.map(([k,i,n])=>`<button data-cat="${k}" class="${VIEW.cat===k?"on":""}" title="${n}">${i}<small>${n}</small></button>`).join("");
+  const SHORT={desk:"수납",sofa:"소파·의자",bath:"욕실·현관",study:"서재",surf:"바닥·벽지"};
+  $("#shopTabs").innerHTML=CATS.map(([k,i,n])=>`<button data-cat="${k}" class="${VIEW.cat===k?"on":""}" title="${n}">${i}<small>${SHORT[k]||n}</small></button>`).join("");
   const b=$("#shopBody");
   if(VIEW.cat==="surf") return renderSurf(b);
   if(VIEW.cat==="tpl") return renderTpl(b);
@@ -514,7 +515,7 @@ function renderTown(){
     return `<div class="job ${lock?"lock":""} ${closed?"closed":""}" data-job="${id}">
       <div class="bld">${pxSVGImg(buildingSVG(id,closed),0,62,2)}</div>
       <h4>${j.icon} ${j.name}</h4>
-      ${lock?`<p class="lk">🔒 Lv.${j.lv}부터</p>`:`<p>${won(lo)} ~ ${won(hi)}</p><small>피로 +${Math.max(10,j.fat-2*S.stats.stamina)} · ${j.hours}시간 · ${STATS[j.stat].name} ${S.stats[j.stat]}</small>
+      ${lock?`<div class="lkBox"><i>🔒</i><b>Lv.${j.lv}부터</b><small>레벨이 오르면 열려요</small><span>기본 일당 ${won(j.base)} · ${j.hours}시간</span></div>`:`<p>${won(lo)} ~ ${won(hi)}</p><small>피로 +${Math.max(10,j.fat-2*S.stats.stamina)} · ${j.hours}시간 · ${STATS[j.stat].name} ${S.stats[j.stat]}</small>
       <div class="tchL">숙련도 <span title="능력치를 올리면 열려요. 숙련 = ${STATS[j.stat].name} ${CFG.TIER_AT[1]}, 베테랑 = ${CFG.TIER_AT[2]}">ⓘ</span></div>
       <div class="tch">${[1,2,3].map(k=>`<button data-tier="${id}:${k}" class="${k===t?"on":""}" ${k>ut?"disabled":""} title="${k>ut?`${STATS[j.stat].name} ${CFG.TIER_AT[k-1]} 필요`:tiers[k-1]}"><i>${RANK_STAR[k-1]}</i>${k>ut?"🔒":RANK[k-1]}</button>`).join("")}</div>
       <small class="tchN">${t===1?"기본 난이도 · 기본 일당":`일당 ×${mul} · 대신 더 어려워요`}</small>

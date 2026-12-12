@@ -42,7 +42,7 @@ const JOBS = {
 };
 const STATS = {
   hand:{name:"손재주",job:"store"}, road:{name:"길눈",job:"delivery"},
-  focus:{name:"집중",job:"parcel"}, stamina:{name:"체력",job:"subway",eff:"일할 때 피로 -2/포인트"},
+  focus:{name:"집중",job:"parcel"}, stamina:{name:"체력",job:"subway",eff:"포인트당 피로 −2"},
 };
 // 집안일 (미니게임 프로토타입의 집 게임 4종) — 하루 한 번씩
 const CHORES = {
