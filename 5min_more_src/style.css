@@ -469,3 +469,11 @@ body.fill #app{border-radius:0;box-shadow:none}
 .lkBox i{font-style:normal;font-size:30px;line-height:1}.lkBox b{font-family:"Do Hyeon";font-weight:400;font-size:20px;color:var(--ink)}
 .lkBox small{font-size:12px}.lkBox span{font-size:11px;background:#fff;border-radius:999px;padding:2px 9px;margin-top:3px}
 .th p{flex:none;margin-right:auto;font-size:12px;background:rgba(255,250,240,.9);border:2px solid rgba(74,47,36,.25);border-radius:999px;padding:2px 10px}
+/* 시연 도우미(작은 패널) */
+#panel.demoP.demoS{width:560px;max-height:none}
+#panel.demoS .dmSec{margin-top:8px}
+#panel.demoS .dmFt{justify-content:flex-end}
+#panel.demoS .dmTools{display:flex;gap:8px;width:100%}#panel.demoS .dmTools button{flex:1}
+#panel.demoS .dmTools .dmHold{flex:1.6}
+.dmOrig{display:block;font-style:normal;font-size:10.5px;line-height:1.2;color:#7a5a8a;background:#f3e9fb;border-radius:6px;padding:2px 6px;margin:-1px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#btnDemoMenu{font-size:15px;padding:2px 10px}

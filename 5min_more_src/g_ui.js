@@ -514,7 +514,7 @@ function renderTown(){
     const tiers=MG[id]?.tiers||["T1","T2","T3"];
     return `<div class="job ${lock?"lock":""} ${closed?"closed":""}" data-job="${id}">
       <div class="bld">${pxSVGImg(buildingSVG(id,closed),0,62,2)}</div>
-      <h4>${j.icon} ${j.name}</h4>
+      <h4>${j.icon} ${j.name}</h4>${isDemo()?`<em class="dmOrig">${demoJobNote(id)}</em>`:""}
       ${lock?`<div class="lkBox"><i>🔒</i><b>Lv.${j.lv}부터</b><small>레벨이 오르면 열려요</small><span>기본 일당 ${won(j.base)} · ${j.hours}시간</span></div>`:`<p>${won(lo)} ~ ${won(hi)}</p><small>피로 +${Math.max(10,j.fat-2*S.stats.stamina)} · ${j.hours}시간 · ${STATS[j.stat].name} ${S.stats[j.stat]}</small>
       <div class="tchL">숙련도 <span title="능력치를 올리면 열려요. 숙련 = ${STATS[j.stat].name} ${CFG.TIER_AT[1]}, 베테랑 = ${CFG.TIER_AT[2]}">ⓘ</span></div>
       <div class="tch">${[1,2,3].map(k=>`<button data-tier="${id}:${k}" class="${k===t?"on":""}" ${k>ut?"disabled":""} title="${k>ut?`${STATS[j.stat].name} ${CFG.TIER_AT[k-1]} 필요`:tiers[k-1]}"><i>${RANK_STAR[k-1]}</i>${k>ut?"🔒":RANK[k-1]}</button>`).join("")}</div>
@@ -542,7 +542,7 @@ function buildingSVG(id,closed){
 }
 
 /* ---------- 미니게임 무대 ---------- */
-function startMinigame(id, where){
+function startMinigame(id, where){ if(isDemo()) S.fatigue=Math.min(S.fatigue,40);
   const def=MG[id]; if(!def) return;
   if(APP.mgHandle){ try{ APP.mgHandle.cleanup(); }catch(e){} APP.mgHandle=null; }
   if(where==="out"&&S.clock>=CFG.CLOSE) return toast("영업이 끝났어요");
@@ -599,7 +599,6 @@ function finishMinigame(def,res,quit){
     rows.push(["흐른 시간",`${(m.added/60).toFixed(1)}시간`]);
     after=()=>{ show("home"); buildRoom(); if(APP.dayEndPending) endDay(); };
   }
-  if(APP.demoBack){ const a0=after; after=()=>{ APP.demoBack=false; if(APP.dayEndPending) return a0(); show("home"); buildRoom(); renderFloorSw(); hud(); openDemo(); }; }
   APP.mg=null;
   modal(`<h3>${head}</h3>${grade?`<div class="grade">${grade}</div>`:""}${extra}<div class="rows">${rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join("")}</div>`,[["확인",after]],"res "+(m.kind==="job"?"cold":""));
   hud();
@@ -722,7 +721,7 @@ function startGame(mode, cont, look){
   S.pc.f=S.pc.f||0; VIEW.floor=S.pc.f;
   if(S.layoutV!==2){ const lost=relayout(); morningSpot(); if(lost.length) setTimeout(()=>toast(`집 구조가 바뀌어 자리가 없는 가구는 팔았어요: ${lost.join(", ")}`,3000),800); }
   rebuildGrid(); unstick(); show("home"); buildRoom(); renderFloorSw(); hud();
-  $("#btnDemoMenu").style.display=isDemo()?"":"none"; if(isDemo()&&!cont) setTimeout(()=>{ if(isDemo()&&APP.screen==="home") openDemo(); },600);
+  $("#btnDemoMenu").style.display=isDemo()?"":"none";
   if(!cont && !S.tutorialDone){ S.tutorialDone=true; MOM.tutorial.forEach((m,i)=>setTimeout(()=>{ if(!S) return; S.msgs.push({text:m,day:1,age:20,clock:CFG.DAY_START+i}); S.unread++; phoneBuzz(); if(i===0) openPhone(true); else if($("#phone").classList.contains("on")) openPhone(true); hud(); },700+i*900)); }
 }
 

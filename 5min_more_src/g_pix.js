@@ -635,6 +635,32 @@ pixStoveURL=function(on){ return PA.url("stove4"+(on?1:0),55,15,P=>{
   // 손잡이 다이얼
   [[4,10],[46,10]].forEach(([x,y])=>{ P.shape(PA.ell(x+2.5,y+2,2.6,2.2),on?"#ff9fa8":"#e6dccc"); P.set(x+2,y+1,O); });
 }); };
+// 요리: 위에서 비스듬히 내려다본 냄비 64×40 → 4배 256×160 (안쪽은 HTML로 채움)
+const pixPotTopURL=()=>PA.url("potTop5",64,40,P=>{
+  const O="#4a2f24", CX=32, CY=15, RX=26, RY=13, H=9;
+  // 손잡이
+  [[1,14],[56,14]].forEach(([x,y])=>{ P.shape(PA.rrect(x,y,7,6,2),"#c5ccd6"); P.rect(x+2,y+1,3,1,"#eef1f4"); });
+  // 몸통(옆면) = 아래 타원 + 사이 직사각형
+  const bot=PA.ell(CX,CY+H,RX,RY), mid=(x,y)=>x+.5>=CX-RX&&x+.5<=CX+RX&&y+.5>=CY&&y+.5<=CY+H;
+  P.shape((x,y)=>bot(x,y)||mid(x,y),(x,y)=>{ const u=(x+.5-CX)/RX; if(u>0.72) return "#f08ea0"; if(u<-0.78) return "#ffd0da"; if(y>CY+H+4) return "#f6a0b1"; return "#ffb3c1"; });
+  P.rect(CX-RX+3,CY+8,2,8,"#ffe3ea");
+  // 하트
+  [[29,29,2],[33,29,2],[28,30,7],[28,31,7],[29,32,5],[30,33,3],[31,34,1]].forEach(([x,y,w])=>P.rect(x,y,w,1,"#f27a86")); P.set(29,30,"#ffd0da");
+  // 입구 테두리
+  P.shape(PA.ell(CX,CY,RX+1,RY+1),(x,y)=>y<CY-RY+1?"#ffffff":"#f2ebe0");
+  // 안쪽: 안쪽 벽(위쪽 어둡게) + 바닥
+  P.shape(PA.ell(CX,CY,RX-2,RY-2),(x,y)=>{ const u=(x+.5-CX)/(RX-2), v=(y+.5-CY)/(RY-2); return v<-0.25&&u*u+v*v>0.35?"#c9bdb4":"#ddd3cb"; },"#b8aba1");
+});
+// 요리: 위에서 본 가스레인지 상판 76×30 → 304×120
+const pixStoveTopURL=on=>PA.url("stoveTop6"+(on?1:0),80,38,P=>{
+  const O="#4a2f24", CX=40, CY=17;
+  P.shape(PA.rrect(1,1,78,35,4),(x,y)=>y<=2?"#8f8478":y>=32?"#4f4740":"#5e554d");
+  const ring=(x,y)=>PA.ell(CX,CY,30,14)(x,y)&&!PA.ell(CX,CY,27,12)(x,y);
+  for(let y=0;y<38;y++) for(let x=0;x<80;x++) if(ring(x,y)) P.set(x,y,"#2b1d17");
+  if(on){ for(let i=0;i<26;i++){ const a=i/26*Math.PI*2, x=Math.round(CX+Math.cos(a)*32.5), y=Math.round(CY+Math.sin(a)*15.5);
+      P.rect(x-1,y-1,3,2,"#ff9a5c"); P.set(x,y-2,"#ff9a5c"); P.set(x,y-1,"#ffd84a"); P.set(x,y-3,"#ffb38f"); } }
+  [[5,30],[69,30]].forEach(([x,y])=>{ P.shape(PA.ell(x+2.5,y+2,3,2.2),on?"#ff9fa8":"#e6dccc"); P.set(x+2,y+1,O); });
+});
 // 택배 상자 28×24 → 4배
 pixBoxURL=function(){ return PA.url("pbox4",28,24,P=>{
   const O="#4a2f24";

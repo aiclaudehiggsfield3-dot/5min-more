@@ -368,20 +368,37 @@ GAME.register({
       .shelf2 button{display:flex;flex-direction:column;align-items:center;gap:0;padding:3px 2px!important;min-height:0!important;color:#4a2f24;font-family:"Galmuri11","Do Hyeon",sans-serif;font-size:13px;border:3px solid #4a2f24!important;border-radius:6px!important;box-shadow:0 3px 0 rgba(74,47,36,.35)}
       .shelf2 button img{width:32px;height:32px}
       .fire{background:#ff9a5c;color:#fff;border:3px solid #4a2f24!important;border-radius:6px!important;box-shadow:0 4px 0 #b85d31!important;text-shadow:2px 2px 0 rgba(74,47,36,.35);font-family:"Galmuri11","Do Hyeon",sans-serif;font-size:18px;width:300px;min-height:40px!important;user-select:none;touch-action:none}
+      .potwrap.top{width:320px;height:212px;margin-top:0}
+      .potwrap.top .burner{left:0;bottom:0;width:320px;height:152px;z-index:0}.potwrap.top .burner img{width:320px;height:152px}
+      .potwrap.top .pot{left:32px!important;bottom:20px!important;width:256px!important;height:160px!important;z-index:1;background:url(${pixPotTopURL()}) no-repeat 0 0/256px 160px}
+      .potwrap.top .pot.hot ~ .burner .on{opacity:1}
+      .potwrap.top .bowl{position:absolute;left:32px;top:16px;width:192px;height:88px;border-radius:50%;overflow:hidden}
+      .potwrap.top .wave{position:absolute;inset:0;top:0;height:auto;border:0;background:#9ec6e8;opacity:0;box-shadow:inset 0 10px 0 rgba(255,255,255,.35)}
+      .potwrap.top .pot.wet .wave{opacity:.92}.potwrap.top .pot.wet.ck_soup .wave,.potwrap.top .pot.wet.ck_kimchi .wave{background:#e8714a}
+      .potwrap.top .pot.ck_oil:not(.wet) .wave{opacity:.75;background:#f6dc7a}
+      .potwrap.top .salt{position:absolute;inset:0;opacity:0;background:radial-gradient(#fff 0 2px,transparent 2.5px) 0 0/22px 14px,radial-gradient(#fff 0 2px,transparent 2.5px) 11px 7px/22px 14px}
+      .potwrap.top .pot.ck_salt .salt{opacity:.8}
+      .potwrap.top .in{position:absolute;inset:0;left:0;right:0;top:0;height:auto}
+      .potwrap.top .in img.ing{bottom:auto;width:32px;height:32px}
+      .potwrap.top .ckbub{position:absolute;inset:0;opacity:0}
+      .potwrap.top .ckbub::before,.potwrap.top .ckbub::after{content:"";position:absolute;left:0;top:0;width:8px;height:8px;border-radius:2px;box-shadow:40px 30px 0 #fff,104px 26px 0 #fff,154px 36px 0 #fff,120px 42px 0 #fff,146px 66px 0 #fff}
+      .potwrap.top .ckbub::after{width:4px;height:4px;box-shadow:70px 52px 0 #fff,132px 56px 0 #fff,86px 70px 0 #fff,58px 46px 0 #fff,96px 50px 0 #fff}
+      .potwrap.top .pot.hot.wet .ckbub{opacity:.85;animation:ckbub .4s steps(1) infinite}@keyframes ckbub{50%{transform:translate(4px,-4px)}}
+      .potwrap.top .steam{left:104px;top:-30px;z-index:2}
       .fire.on{background:#ff7a4a;transform:translateY(3px);box-shadow:0 1px 0 #b85d31!important}
       .fire:disabled{background:#e6dccc;color:#a39484;box-shadow:0 4px 0 #c9b9a6!important;text-shadow:none}
       .ckmsg{min-height:24px;font-size:15px}
       @media(max-width:0px){.ck{grid-template-columns:1fr}.shelf2{grid-template-columns:repeat(5,minmax(0,1fr))}.shelf2 button{font-size:13px;padding:6px 2px}}
     </style>
     <div class="ck"><div class="rc" id="rc"></div>
-      <div class="stove"><div class="potwrap"><div class="pot" id="pot"><div class="steam"></div><div class="wave"></div><div class="in" id="pin"></div></div><div class="burner"><img class="px off" src="${pixStoveURL(0)}"><img class="px on" src="${pixStoveURL(1)}"></div></div>
+      <div class="stove"><div class="potwrap top"><div class="pot" id="pot"><div class="steam"></div><div class="bowl"><div class="wave"></div><div class="salt"></div><div class="in" id="pin"></div><div class="ckbub"></div></div></div><div class="burner"><img class="px off" src="${pixStoveTopURL(0)}"><img class="px on" src="${pixStoveTopURL(1)}"></div></div>
         <div class="hgauge" id="hg"><div class="z" style="left:${CFG.ZONE[0]}%;width:${CFG.ZONE[1]-CFG.ZONE[0]}%"></div><div class="v" id="hv"></div></div>
         <button class="fire" id="fire">불 (꾹 누르기)</button>
         <div class="shelf2" id="sh">${Object.entries(ING).map(([k,[n,c]]) => `<button data-g="${k}" style="background:${c}">${pixImg(k, 32)}${n}</button>`).join("")}</div>
         <div class="ckmsg" id="cm"></div></div></div>`;
     const $ = s => root.querySelector(s);
     let rec, si, heat = 0, holding = false, lock = 0, dishes = 0, burnt = 0, t = CFG.SEC;
-    function newDish() { rec = api.pick(RECIPES); si = 0; heat = 0; $("#pin").innerHTML = ""; $("#pot").classList.remove("wet", "burnt"); drawRecipe(); }
+    function newDish() { rec = api.pick(RECIPES); si = 0; heat = 0; $("#pin").innerHTML = ""; $("#pot").className = "pot"; drawRecipe(); }
     function drawRecipe() {
       $("#rc").innerHTML = `<h3>${rec.name}</h3><ol>${rec.steps.map((s, i) => `<li class="${i < si ? "ok" : i === si ? "now" : ""}">${s.startsWith("HEAT:") ? "🔥 " + s.slice(5) : pixImg(s, 16) + ING[s][0] + " 넣기"}</li>`).join("")}</ol>`;
       const heatStep = rec.steps[si]?.startsWith("HEAT:"); $("#fire").disabled = !heatStep; $("#hv").style.width = heat + "%";
@@ -396,7 +413,8 @@ GAME.register({
       if (step === b.dataset.g) {
         const [, c] = ING[step], n = step === "water" ? 1 : api.rnd(3, 6);
         if (step === "water") $("#pot").classList.add("wet");
-        else { const cnt = $("#pin").children.length; $("#pin").insertAdjacentHTML("beforeend", `<img class="px ing" src="${pixURL(step)}" style="left:${(cnt * 37 + 4) % 120}px;bottom:${(cnt % 2) * 10}px;transform:rotate(${api.rnd(-14, 14)}deg)">`); }
+        $("#pot").classList.add("ck_" + step);
+        if (!["water", "oil", "salt", "soup"].includes(step)) { const cnt = $("#pin").children.length; for (let k = 0; k < 2; k++) { const n = cnt * 2 + k, a = n * 2.4 + api.rnd(0, 6) / 10, r = Math.min(.85, .3 + Math.sqrt(n + .5) * .2); $("#pin").insertAdjacentHTML("beforeend", `<img class="px ing" src="${pixURL(step)}" style="left:${Math.round(96 + Math.cos(a) * r * 72 - 16)}px;top:${Math.round(44 + Math.sin(a) * r * 30 - 16)}px;transform:rotate(${api.rnd(-20, 20)}deg)">`); } }
         api.sfx.pop(); advance();
       } else { lock = CFG.LOCK; api.sfx.bad(); api.shakeEl(b); msg(step.startsWith("HEAT:") ? "지금은 불을 켤 차례예요!" : "어? 그거 아닌데…", true); }
     };
