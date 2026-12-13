@@ -676,9 +676,8 @@ function gameOver(){
 function yearsStr(min){ const y=min/(CFG.DAY_END-CFG.DAY_START)*M().AGE_STEP, Y=Math.floor(y), Mo=Math.round((y-Y)*12); return `${Y?Y+"년 ":""}${Mo}개월`; }
 function titleOf(t){
   const a=dayTotal(t)||1, idle=t.idle/a;
-  if(S.collapseCount>=5) return ["과로", S.house!=="one" ? "집은 넓었지만, 거의 와보지 못했습니다." : "방은 처음 그대로였습니다. 거의 와보지 못했으니까요."];
-  if(idle>=0.6) return ["방구석 터줏대감","당신의 집은 정말 아늑했습니다."];
-  if(idle>=0.4) return ["5분만 더","언젠가는 나가려고 했습니다."];
+  if(S.collapseCount>=5) return ["평생 워커홀릭", S.house!=="one" ? "집은 넓었지만, 거의 와보지 못했습니다." : "방은 처음 그대로였습니다. 거의 와보지 못했으니까요."];
+  if(idle>=0.4) return ["방구석 터줏대감","당신의 집은 정말 아늑했습니다."];
   if(idle>=0.15) return ["평범한 어른","일하고, 쉬고, 가끔은 머물렀습니다."];
   return ["갓생러", S.house!=="one"||S.templatesDone.length>=2 ? "일도, 집도. 둘 다 해냈습니다." : "부지런히 살았습니다. 이제 집도 좀 챙겨 볼까요?"];
 }
