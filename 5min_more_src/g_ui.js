@@ -684,7 +684,7 @@ function titleOf(t){
 }
 function ending(over){
   const t=lifeTotals(false), a=dayTotal(t)||1, pc=n=>Math.round(n/a*100);
-  const [title,line]=titleOf(t), top=finalPercent(t.outside/a);
+  const [title,line]=titleOf(t), sc=lifeScores(t), top=sc.top;
   closeMenu(); $("#modal").className="overlay"; APP.blocking=0; APP.paused=false; APP.dayEndPending=false; $("#phone").classList.remove("on"); $("#panel").classList.remove("on");
   show("end"); clearSave();
   const snap=$("#room").innerHTML.replace(/ id="[^"]*"/g,"");
@@ -695,7 +695,9 @@ function ending(over){
     <div class="rows"><div><span>집을 꾸미는 데 쓴 시간</span><b>${yearsStr(t.decorate)}</b></div>
       <div><span>총 번 돈</span><b>${won(S.totalEarned)}</b></div><div><span>최종 잔고</span><b>${won(S.money)}</b></div>
       <div><span>최고 레벨</span><b>Lv.${S.maxLevel}</b></div><div><span>쓰러진 횟수</span><b>${S.collapseCount}번</b></div>
-      <div><span>최종 순위</span><b>상위 ${top}%</b></div></div>
+      </div>
+    <div class="scr3"><div><span>집·밖 균형</span><b>${sc.balance}%</b><small>집 ${100-sc.out} · 밖 ${sc.out}</small></div><div><span>안주한 정도</span><b>${sc.idle}%</b><small>적을수록 좋아요 · ${sc.noIdle}점</small></div><div><span>집 꾸민 정도</span><b>${sc.deco}%</b><small>안락도 ${sc.comfort}</small></div>
+      <div class="tot"><span>세 점수 평균 ${sc.total}점</span><b>상위 ${top}%</b></div></div>
     <div class="tpls">${S.templatesDone.length?S.templatesDone.map(d=>`<span>🏅 ${d.name} · ${d.days}일 (${d.startAge}→${d.endAge}세)</span>`).join(""):"<span>완성한 탬플릿 없음</span>"}</div>
     <button class="pri big" id="reborn">다시 태어나기</button></div>`;
   $("#reborn").onclick=()=>{ S=null; renderTitle(); show("title"); };

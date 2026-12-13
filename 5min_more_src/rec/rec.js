@@ -100,36 +100,47 @@ async function closeMenu(){ const on=await ev(`return document.querySelector('#p
   mark('opening'); await cap('5min more <small>5분만 더…</small>','');
   await untilT(6); await click(640,430); await sleep(900);
   await cap(null,'하루 5분, 집에 더 있을지 밖으로 나갈지 — 그 선택이 쌓여 인생이 되는 게임'); await untilT(12);
-  mark('make'); await cap('시연 모드로 시작','시연 모드: 모든 알바·집안일·가구·집 확장을 바로 해 볼 수 있어요');
+  mark('make'); await cap('시연 모드로 시작','시연 모드: 정식과 똑같이 플레이 · 다른 점은 전부 잠금 해제 · 돈 넉넉 · 시계 멈춤뿐');
   await clickSel('#btnDemo',null,500); await sleep(1200);
   await clickSel('#mkRand',null,450); await sleep(800); await clickSel('#mkRand',null,250); await sleep(900); await clickSel('#mkTurn',null,350); await sleep(700); await clickSel('#mkTurn',null,250);
   await cap('캐릭터 만들기','성별 · 머리 · 옷 · 피부 · 소품을 골라 내 캐릭터를 만들어요'); await untilT(21);
   await clickSel('#mkGo',null,400); await sleep(1500);
   for(let i=0;i<20;i++){ const s=await ev(`return APP.screen`); if(s==='home') break; await click(640,430,120); await sleep(400); }
 
-  /* 0:24 시연 메뉴 */
-  mark('menu'); await openMenu();
-  await cap('🎬 시연 메뉴','모든 게임에 바로 들어가는 버튼 · 버튼마다 원래 해금 조건(레벨·숙련도)이 적혀 있어요');
+  /* 0:24 집 화면 — 정식과 같은 플레이 */
   const sect=async(sel,txt)=>{ const p=await pos(sel,txt); if(p) await moveTo(p[0],p[1],600); await sleep(900); };
-  await sect('.dmSec h5','밖 알바'); await sect('.dmSec h5','집안일'); await sect('.dmSec h5','집 바로'); await sect('.dmSec h5','꾸민 집'); await untilT(33);
+  await ev(`window.__ip=(id)=>{ const p=S.placed.find(q=>q.id===id&&(q.f||0)===VIEW.floor); if(!p) return null; const n=itemNode(p); const [sx,sy]=P2S((n.x0+n.x1)/2,(n.y0+n.y1)/2,n.z1*0.6); const pt=VIEW.svg.createSVGPoint(); pt.x=sx; pt.y=sy; const r=pt.matrixTransform(VIEW.svg.getScreenCTM()); return [r.x,r.y]; };
+    window.__dp=()=>{ const D=DOOR_(); const [sx,sy]=P2S((D.x0+D.x1)/2,0,1.0); const pt=VIEW.svg.createSVGPoint(); pt.x=sx; pt.y=sy; const r=pt.matrixTransform(VIEW.svg.getScreenCTM()); return [r.x,r.y]; }; $("#phone").classList.remove("on"); return 1`);
+  mark('home'); await cap('🏠 집','위 가운데 막대 = 오늘 집과 밖에서 보낸 시간 비율 · 바닥이나 물건을 누르면 걸어가요');
+  await sect('.hudc'); await sleep(1200); await moveTo(640,520,500); await sleep(1500);
+  const waitScr=async(scr,ms)=>{ const t1=Date.now(); while(Date.now()-t1<ms){ if(await ev(`return APP.screen`)===scr) return true; await sleep(150);} return false; };
+  const useItem=async(id,act)=>{ const p=await ev(`return __ip(${JSON.stringify(id)})`); if(!p){ console.log('  !! item',id); return false; } await click(p[0],p[1],450);
+    for(let i=0;i<40;i++){ if(await ev(`return !!document.querySelector('.menu [data-act="${act}"]')`)) break; await sleep(150); }
+    await sleep(500); await clickSel(`.menu [data-act="${act}"]`,null,350); return waitScr('mg',7000); };
+  const chore=async(id,act,title,bottom,fn,sec)=>{ mark(act); await cap(title,bottom); if(await useItem(id,act)){ await sleep(1300); await fn(sec); await quitGame(); } };
+  await chore('SINK','cooking','🍳 요리 <small>싱크대 · 처음부터 · 하루 한 번</small>','레시피 순서대로 재료를 넣으면 냄비에 쌓여요 · 불은 꾹 눌렀다가 초록 구간에서 떼기',playCooking,16);
+  await chore('SINK','dish','🍽️ 설거지 <small>싱크대 · 처음부터 · 하루 한 번</small>','누른 채로 얼룩을 문질러요 · 집안일은 돈 대신 생활비를 아껴 줘요',playDish,10);
+  await chore('DESK','doll','🧸 인형 눈 붙이기 <small>책상 · 하루 재료 6세트</small>','집에서 하는 부업 · 집안일 4개 + 부업 6판 = 20대 하루 생활비',playDoll,10);
 
-  /* 밖 알바 4종 */
-  const job=async(id,t,title,bottom,fn,sec)=>{ mark(id+t); await openMenu(); await cap(title,bottom); await clickSel(`[data-dgo="${id}:${t}"]`,null,450); await sleep(1300); await fn(sec); await quitGame(); };
-  await job('store',1,'🏪 편의점 알바 <small>Lv.1부터 · ★ 신입</small>','주문대로 상품을 담고 「계산」 · 손재주가 1이면 숙련, 3이면 베테랑 단계가 열려요',playStore,20);
-  await job('delivery',1,'🛵 배달 <small>Lv.2부터 · ★ 신입</small>','가게에서 픽업 → 노란 표시 집에 배달 · 길눈 능력치로 숙련도가 올라가요',s=>playKeys(s,[['ArrowRight',900],['ArrowDown',700],['ArrowRight',800],['ArrowUp',600],['ArrowLeft',700],['ArrowDown',900]]),13);
-  await job('parcel',2,'📦 택배 분류 <small>Lv.3부터 · ★★ 숙련 (집중 1)</small>','상자를 같은 지역 레일로 끌어 넣어요 · 숙련은 상자가 더 빨리, 더 자주 와요',playParcel,18);
-  await job('subway',3,'🚇 회사 출근 <small>Lv.4부터 · ★★★ 베테랑 (체력 3)</small>','지옥철에서 사람 사이를 비집고 회사역 문으로 · 가장 많이 벌지만 피로도 가장 커요',s=>playKeys(s,[['ArrowRight',700],['ArrowUp',500],['ArrowRight',600],['ArrowDown',600],['ArrowRight',800],['ArrowUp',400]]),12);
-
-  /* 집안일 · 부업 */
-  const chore=async(id,title,bottom,fn,sec)=>{ mark(id); await openMenu(); await cap(title,bottom); await clickSel(`[data-dhome="${id}"]`,null,450); await sleep(1300); await fn(sec); await quitGame(); };
-  await chore('dish','🍽️ 설거지 <small>처음부터 · 하루 한 번</small>','누른 채로 얼룩을 문질러요 · 집안일은 돈 대신 생활비를 아껴 줘요',playDish,11);
-  await chore('laundry','👕 빨래 개기 <small>처음부터 · 하루 한 번</small>','화살표 방향으로 옷을 쓸어 넘겨 개요',playLaundry,10);
-  await chore('cooking','🍳 요리 <small>처음부터 · 하루 한 번</small>','레시피 순서대로 재료 → 불은 꾹 눌렀다가 초록 구간에서 떼기',playCooking,15);
-  await chore('doll','🧸 인형 눈 붙이기 <small>책상 · 하루 재료 6세트</small>','집에서 하는 부업 · 타이밍 맞춰 눈을 붙여요 · 집이 편할수록 더 벌어요',playDoll,10);
+  /* 현관 → 동네 */
+  mark('door'); await cap('🚪 외출하기','현관을 누르고 「외출하기」를 꾹 — 집이 편할수록(안락도) 더 오래 눌러야 나가져요');
+  const dp=await ev(`return __dp()`); await click(dp[0],dp[1],500);
+  for(let i=0;i<50;i++){ if(await ev(`return !!document.querySelector('.menu [data-hold]')`)) break; await sleep(150); }
+  await sleep(400); const hp=await pos('.menu [data-hold]'); if(hp){ await moveTo(hp[0],hp[1],400); await down(); await waitScr('town',9000); await up(); }
+  await waitScr('town',4000); await sleep(1200);
+  mark('town'); await cap('🏙️ 동네','알바 4종 · 카드마다 원래 해금 조건이 적혀 있어요 — 시연 모드라 지금은 전부 열림');
+  for(const id of ['store','delivery','parcel','subway']){ const p=await pos(`[data-job="${id}"] .dmOrig`); if(p){ await moveTo(p[0],p[1],450); await sleep(650);} }
+  await sleep(600);
+  const job=async(id,t,title,bottom,fn,sec)=>{ mark(id+t); await cap(title,bottom); await clickSel(`#townJobs [data-tier="${id}:${t}"]`,null,450); await sleep(700); await clickSel(`#townJobs [data-go="${id}"]`,null,400); if(!(await waitScr('mg',5000))) return; await sleep(1200); await fn(sec); await quitGame(); await waitScr('town',3000); await sleep(500); };
+  await job('store',1,'🏪 편의점 알바 <small>원래 Lv.1부터 · ★ 신입</small>','주문대로 상품을 담고 「계산」 · 손재주가 1이면 숙련, 3이면 베테랑',playStore,20);
+  await job('delivery',1,'🛵 배달 <small>원래 Lv.2부터 · ★ 신입</small>','가게에서 픽업 → 노란 표시 집에 배달 · 길눈 능력치로 승진',s=>playKeys(s,[['ArrowRight',900],['ArrowDown',700],['ArrowRight',800],['ArrowUp',600],['ArrowLeft',700],['ArrowDown',900]]),12);
+  await job('parcel',2,'📦 택배 분류 <small>원래 Lv.3부터 · ★★ 숙련 (집중 1)</small>','상자를 같은 지역 레일로 끌어 넣어요 · 숙련은 상자가 더 빨리, 더 자주 와요',playParcel,16);
+  await job('subway',3,'🚇 회사 출근 <small>원래 Lv.4부터 · ★★★ 베테랑 (체력 3)</small>','지옥철에서 사람 사이를 비집고 회사역 문으로 · 가장 많이 벌지만 피로도 가장 커요',s=>playKeys(s,[['ArrowRight',700],['ArrowUp',500],['ArrowRight',600],['ArrowDown',600],['ArrowRight',800],['ArrowUp',400]]),11);
+  mark('gohome'); await cap('🏠 집으로','동네에서 「집으로」 — 돌아오는 데 30분이 걸려요'); await clickSel('#scrTown [data-home]',null,450); await waitScr('home',5000); await sleep(1500);
 
   /* 집 확장 */
   mark('house'); await openMenu();
-  await cap('🏗️ 집 넓히기','원룸 → 투룸(Lv.5 · 20만 원 · 관리비 하루 8천 원) → 2층집(Lv.8 · 80만 원 · 관리비 하루 1만5천 원)');
+  await cap('🏗️ 집 넓히기 <small>🎬 시연 도우미</small>','원룸 → 투룸(Lv.5 · 20만 원 · 관리비 하루 8천 원) → 2층집(Lv.8 · 80만 원 · 관리비 하루 1만5천 원)');
   await sect('.dmSec h5','집 바로'); await clickSel('[data-dhouse="two"]',null,400); await sleep(1500); await closeMenu();
   await cap('🏠 투룸','방 2개 · 욕실 · 주방 · 현관 — 이사하면 가구는 알아서 새 집에 옮겨져요'); await sleep(3800);
   await openMenu(); await clickSel('[data-dhouse="house"]',null,450); await sleep(1500); await closeMenu();
@@ -172,9 +183,9 @@ async function closeMenu(){ const on=await ev(`return document.querySelector('#p
   await ev(`VIEW.ghost=null; VIEW.sel=null; renderGhost(); renderShop(); decoBar(); return 1`); await sleep(200); await clickSel('[data-done]',null,400); await sleep(700); await ev(`if(VIEW.mode==='decorate') toggleDecorate(false); return 1`); await sleep(500);
 
   /* 하루 정산 */
-  mark('day'); await ev(`if(APP.paused) setPause(false); document.querySelectorAll('#modal.on [data-mb]').forEach(b=>b.click()); return 1`); await sleep(300); await openMenu(); await cap('🌙 하루 정산','하루 동안 집 안·밖에서 보낸 시간 · 번 돈 · 생활비가 정리돼요 — 쌓이면 60세 인생 결산으로');
+  mark('day'); await ev(`if(APP.paused) setPause(false); document.querySelectorAll('#modal.on [data-mb]').forEach(b=>b.click()); return 1`); await sleep(300); await openMenu(); await cap('🌙 하루 정산','하루 동안 집 안·밖에서 보낸 시간 · 번 돈 · 생활비가 정리돼요 — 이런 하루가 쌓이면 인생 결산으로');
   await clickSel('[data-dx="sleep"]',null,450); await sleep(Math.max(3000,(TOTAL-12-now())*1000));
-  mark('end'); await cap('',''); await ev(`const e=document.getElementById('recEnd'); e.innerHTML='<b>5min more</b><p>5분만 더… 집에 있을까, 나갈까</p><p style="font-size:18px;opacity:.7">시연 모드 · 원룸 → 투룸 → 2층집 · 알바 4종 · 집안일 4종 · 부업</p>'; e.classList.add('on'); return 1`);
+  mark('end'); await cap('',''); await ev(`const e=document.getElementById('recEnd'); e.innerHTML='<b>5min more</b><p>5분만 더… 집에 있을까, 나갈까</p><p style="font-size:18px;opacity:.7">시연 모드 · 정식처럼 플레이 · 알바 4종 · 집안일 · 부업 · 원룸 → 투룸 → 2층집</p>'; e.classList.add('on'); return 1`);
   await untilT(TOTAL+0.5);
   await send('Page.stopScreencast'); await sleep(300);
   const base=frames[0][1]; fs.writeFileSync(__dirname+'/index.txt',frames.map(([f,ts])=>`${f}\t${(ts-base).toFixed(3)}`).join('\n'));

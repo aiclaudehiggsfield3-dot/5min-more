@@ -128,16 +128,20 @@ function lifeTotals(includeToday=true){
   return t;
 }
 function outRatio(){ const t=lifeTotals(), a=dayTotal(t); return a? t.outside/a : 0.5; }
-function topPercent(r=outRatio()){
-  const raw=100/(1+Math.exp((r-0.5)*10)), noise=(Math.random()-0.5)*6;
-  return Math.round(Math.min(99,Math.max(1,raw+noise)));
+// 상위 % = 세 점수(각 0~100점)의 평균 → 100에서 뺀 값. 결산과 엄마 카톡이 같은 식을 쓴다.
+//  ① 집·밖 균형: 밖 비율이 50%에 가까울수록 100점 (집만 / 밖만이면 0점)
+//  ② 안주 안 하기: 안주(피곤하지 않은데 집에 머문 시간) 0%면 100점, 60% 이상이면 0점
+//  ③ 집 꾸민 정도: 안락도 + 완성한 탬플릿×20 이 120 이상이면 100점
+function lifeScores(t=lifeTotals()){
+  const a=dayTotal(t), r=a? t.outside/a : 0.5, idle=a? t.idle/a : 0;
+  const balance=Math.round(100*Math.max(0,1-Math.abs(r-0.5)*2));
+  const noIdle=Math.round(100*Math.max(0,1-idle/0.6));
+  const cf=comfort(), deco=Math.round(100*Math.min(1,(cf+S.templatesDone.length*20)/120));
+  const total=Math.round((balance+noIdle+deco)/3);
+  return {balance,noIdle,deco,total,top:Math.min(99,Math.max(1,100-total)),out:Math.round(r*100),idle:Math.round(idle*100),comfort:cf};
 }
-// 인생 결산 순위: 밖 비율만이 아니라 번 돈·최고 레벨·완성한 탬플릿·쓰러진 횟수까지 함께 본다
-function finalPercent(r){
-  const z=(r-0.5)*6 + (S.maxLevel-5)*0.25 + S.templatesDone.length*0.4 + Math.min(2,S.totalEarned/1e7)*0.5 - S.collapseCount*0.3;
-  const raw=100/(1+Math.exp(z)), noise=(Math.random()-0.5)*3;
-  return Math.round(Math.min(99,Math.max(1,raw+noise)));
-}
+function topPercent(){ return lifeScores().top; }
+function finalPercent(t){ return lifeScores(t).top; }
 const rivalPercent = () => 1+Math.floor(Math.random()*12);
 function recentIdle(n=5){
   const h=S.history.slice(-n); if(!h.length) return 0;

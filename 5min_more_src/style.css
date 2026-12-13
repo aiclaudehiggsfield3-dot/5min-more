@@ -477,3 +477,12 @@ body.fill #app{border-radius:0;box-shadow:none}
 #panel.demoS .dmTools .dmHold{flex:1.6}
 .dmOrig{display:block;font-style:normal;font-size:10.5px;line-height:1.2;color:#7a5a8a;background:#f3e9fb;border-radius:6px;padding:2px 6px;margin:-1px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #btnDemoMenu{font-size:15px;padding:2px 10px}
+/* 결산: 상위 % 세 점수 */
+.endR .scr3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 8px}
+.endR .scr3>div{display:flex;flex-direction:column;align-items:center;background:#fff6e8;border:2.5px solid var(--line);border-radius:6px;padding:4px 2px;font-size:12px}
+.endR .scr3>div b{font-size:17px}
+.endR .scr3>div.tot{grid-column:1/-1;flex-direction:row;justify-content:space-between;padding:5px 12px;background:#ffe3c9;font-size:14px}
+.endR .scr3>div.tot b{font-size:18px}
+.endR .rows{margin:4px 0}.endR .rows div{padding:2px 0}
+.endR .scr3{margin:4px 0 6px;gap:5px}.endR .scr3>div{padding:2px 2px}.endR .scr3>div.tot{padding:3px 12px}
+.endR .scr3>div small{font-size:10px;opacity:.75;white-space:nowrap}
